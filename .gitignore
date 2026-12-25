@@ -1,0 +1,22 @@
+# Godot
+.godot/
+*.translation
+export_credentials.cfg
+
+# Build and scratch output
+builds/*
+!builds/.gdignore
+out/*
+!out/.gdignore
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+
+# Large downloads kept outside version control (see map_data/README.md)
+map_data/cache/
+
+# OS
+.DS_Store
+Thumbs.db

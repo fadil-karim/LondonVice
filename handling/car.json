@@ -1,0 +1,115 @@
+{
+	"vehicle": "car",
+	"name": "Calder Warden",
+	"format": 1,
+	"values": {
+		"mass": 1700,
+		"weight_front": 0.52,
+		"com_height": 0.52,
+		"inertia_yaw": 3100,
+		"inertia_pitch": 2900,
+		"inertia_roll": 640,
+		"wheelbase": 2.9,
+		"track": 1.58,
+		"wheel_radius": 0.34,
+		"spring_front": 30,
+		"spring_rear": 31,
+		"damper_bump_front": 2500,
+		"damper_rebound_front": 5400,
+		"damper_bump_rear": 2400,
+		"damper_rebound_rear": 5200,
+		"arb_front": 17,
+		"arb_rear": 9,
+		"bump_travel": 0.085,
+		"droop_travel": 0.105,
+		"grip": 1.06,
+		"grip_front": 1,
+		"grip_rear": 1,
+		"grip_braking": 1,
+		"grip_cornering": 0.92,
+		"wet_grip": 0.69,
+		"slide_grip": 0.86,
+		"slide_onset": 2.2,
+		"peak_slip_angle": 8,
+		"peak_slip_ratio": 0.11,
+		"curve_shape": 2.3,
+		"load_sensitivity": 0.1,
+		"relax_side": 0.45,
+		"relax_long": 0.22,
+		"rolling_resistance": 0.013,
+		"drive_layout": 0,
+		"peak_torque": 380,
+		"redline": 6500,
+		"idle_rpm": 800,
+		"stall_rpm": 2300,
+		"launch_boost": 0.6,
+		"engine_inertia": 0.22,
+		"engine_braking": 60,
+		"gear_ratios": [
+			4.71,
+			3.14,
+			2.11,
+			1.67,
+			1.29,
+			1.0,
+			0.84,
+			0.67
+		],
+		"reverse_ratio": 3.3,
+		"final_drive": 3.15,
+		"shift_time": 0.2,
+		"drivetrain_efficiency": 0.9,
+		"diff_lock": 0.3,
+		"top_speed": 250,
+		"torque_curve": [
+			[
+				800.0,
+				0.56
+			],
+			[
+				1400.0,
+				0.8
+			],
+			[
+				1900.0,
+				1.0
+			],
+			[
+				4500.0,
+				1.0
+			],
+			[
+				5500.0,
+				0.93
+			],
+			[
+				6200.0,
+				0.84
+			],
+			[
+				6700.0,
+				0.7
+			]
+		],
+		"brake_torque": 7200,
+		"brake_bias": 0.64,
+		"handbrake_torque": 3600,
+		"abs": 1,
+		"brake_fade": 0.35,
+		"steer_lock": 35,
+		"steer_speed": 2.8,
+		"steer_speed_keys": 1.7,
+		"steer_return_keys": 2.6,
+		"steer_limit_g": 1.25,
+		"steer_slip_allowance": 6,
+		"steer_curve": 1.5,
+		"ackermann": 0.6,
+		"countersteer_assist": 0.5,
+		"traction_control": 0.35,
+		"stability_control": 0.5,
+		"drag_area": 0.69,
+		"side_drag_area": 2.4,
+		"wear_rate": 1,
+		"wear_pull": 1.6
+	}
+}

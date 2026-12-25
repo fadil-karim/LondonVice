@@ -1,0 +1,31 @@
+{
+	"car": {
+		"zero_to_sixty_s": {"min": 6.2, "max": 6.8, "why": "brief: 6.5 s"},
+		"stop_dry_m": {"min": 35.0, "max": 39.0, "why": "brief: 37 m from 60 mph"},
+		"stop_wet_m": {"min": 49.0, "max": 55.0, "why": "brief: 52 m from 60 mph, longer than dry"},
+		"corner_dry_g": {"min": 0.86, "max": 0.94, "why": "brief: 0.9 g"},
+		"corner_wet_g": {"min": 0.61, "max": 0.69, "why": "brief: 0.65 g"},
+		"rest_creep_mm": {"max": 0.5, "why": "stands dead still"},
+		"rest_shiver_mm_s": {"max": 2.0, "why": "no jitter at rest"},
+		"launch_wander_m": {"max": 0.3, "why": "pulls away straight"},
+		"launch_down_shifts": {"max": 0.0, "why": "gearbox does not hunt"},
+		"steer_response_s": {"min": 0.2, "max": 0.5, "why": "weighty but not laggy"},
+		"steer_overshoot_pct": {"max": 20.0, "why": "settles without wagging"},
+		"lift_slide_deg": {"max": 8.0, "why": "lifting off forgives"},
+		"brake_slide_deg": {"min": 4.0, "max": 16.0, "why": "braking mid-corner unsettles, no spin"},
+		"brake_snap_back_deg": {"max": 6.0, "why": "comes back without a snap"},
+		"power_rwd_slide_deg": {"min": 12.0, "max": 35.0, "why": "rear drive kicks the tail out"},
+		"power_rwd_snap_back_deg": {"max": 6.0, "why": "slide can be caught"},
+		"power_rwd_recovers_to_deg": {"max": 5.0, "why": "slide can be caught"},
+		"power_fwd_slide_deg": {"max": 7.0, "why": "front drive keeps its tail in"},
+		"power_fwd_runs_wide_m": {"min": 3.0, "why": "front drive runs wide"},
+		"air_steer_deg": {"max": 1.0, "why": "barely steers in mid-air"},
+		"bent_wheel_pull_m": {"min": 2.0, "max": 20.0, "why": "bent wheel pulls, still driveable"},
+		"kerb_mounted": {"min": 1.0, "why": "mounts a kerb without snagging"},
+		"kerb_roll_deg": {"max": 9.0, "why": "kerb does not tip it"},
+		"kerb_fast_upright": {"min": 1.0, "why": "survives a kerb at 45 mph"},
+		"kerb_fast_hop_mm": {"max": 300.0, "why": "kerb unsettles, does not launch"},
+		"hill_creep_mm": {"max": 5.0, "why": "holds on a hill"},
+		"hill_across_creep_mm": {"max": 5.0, "why": "holds across a hill"}
+	}
+}

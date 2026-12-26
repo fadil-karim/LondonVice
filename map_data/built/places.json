@@ -1,0 +1,4390 @@
+{
+ "origin_bng": [
+  529490.0,
+  180980.0
+ ],
+ "base_elevation": 0.0,
+ "frame": "x east, y up, z south (north is -z), metres; heading_deg clockwise from north, 0 faces -z",
+ "bounds": {
+  "xmin": -510.2,
+  "xmax": 517.15,
+  "zmin": -467.07,
+  "zmax": 392.58
+ },
+ "boundary": [
+  [
+   -510.2,
+   -441.43
+  ],
+  [
+   495.81,
+   -467.07
+  ],
+  [
+   517.15,
+   366.94
+  ],
+  [
+   -489.02,
+   392.58
+  ]
+ ],
+ "map_rect": {
+  "xmin": -530.0,
+  "xmax": 530.0,
+  "zmin": -500.0,
+  "zmax": 500.0
+ },
+ "places": {
+  "oxford_circus": {
+   "x": -441.18,
+   "y": 0.0,
+   "z": -253.83,
+   "heading_deg": 72.8,
+   "street": "Oxford Street",
+   "edge": 526,
+   "junction_x": -471.25,
+   "junction_z": -249.68
+  },
+  "cambridge_circus": {
+   "x": 419.92,
+   "y": 0.0,
+   "z": -77.31,
+   "heading_deg": 160.3,
+   "street": "Charing Cross Road",
+   "edge": 618,
+   "junction_x": 428.58,
+   "junction_z": -48.55
+  },
+  "piccadilly_circus": {
+   "x": 22.22,
+   "y": 0.0,
+   "z": 319.38,
+   "heading_deg": 281.8,
+   "street": "Piccadilly Circus",
+   "edge": 708,
+   "junction_x": 41.72,
+   "junction_z": 332.32
+  },
+  "st_giles_circus": {
+   "x": 333.92,
+   "y": 0.0,
+   "z": -369.83,
+   "heading_deg": 356.1,
+   "street": "Charing Cross Road",
+   "edge": 660,
+   "junction_x": 333.09,
+   "junction_z": -397.82
+  },
+  "soho_square": {
+   "x": 157.48,
+   "y": 0.0,
+   "z": -289.59,
+   "heading_deg": 2.4,
+   "street": "Soho Square",
+   "edge": 444
+  },
+  "golden_square": {
+   "x": -110.0,
+   "y": 0.0,
+   "z": 166.27,
+   "heading_deg": 234.0,
+   "street": "Golden Square",
+   "edge": 73
+  },
+  "old_compton_street": {
+   "x": 308.05,
+   "y": 0.0,
+   "z": -54.98,
+   "heading_deg": 56.5,
+   "street": "Old Compton Street",
+   "edge": 804
+  },
+  "regent_street_curve": {
+   "x": -88.52,
+   "y": 0.0,
+   "z": 336.27,
+   "heading_deg": 90.7,
+   "street": "Regent Street",
+   "edge": 691
+  },
+  "centre_point": {
+   "x": 369.28,
+   "y": 0.0,
+   "z": -406.05,
+   "heading_deg": 75.7,
+   "street": "New Oxford Street",
+   "edge": 270,
+   "building_x": 377.6,
+   "building_z": -373.45,
+   "building_height": 117.0
+  }
+ },
+ "exits": [
+  {
+   "x": 422.28,
+   "y": 0.0,
+   "z": -453.64,
+   "dir_x": -0.4243,
+   "dir_z": -0.9055,
+   "width": 3.0,
+   "name": "",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": 438.49,
+   "y": 0.0,
+   "z": 366.08,
+   "dir_x": 0.1384,
+   "dir_z": 0.9904,
+   "width": 3.0,
+   "name": "",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": 498.4,
+   "y": 0.0,
+   "z": 293.29,
+   "dir_x": 0.9809,
+   "dir_z": -0.1944,
+   "width": 3.0,
+   "name": "",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": -39.17,
+   "y": 0.0,
+   "z": 365.26,
+   "dir_x": 0.4079,
+   "dir_z": 0.913,
+   "width": 3.0,
+   "name": "Air Street",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": 450.5,
+   "y": 0.0,
+   "z": -459.31,
+   "dir_x": 0.9437,
+   "dir_z": -0.3309,
+   "width": 3.61,
+   "name": "Bainbridge Street",
+   "kind": "road",
+   "street_width": 6.01
+  },
+  {
+   "x": -45.02,
+   "y": 0.0,
+   "z": -437.44,
+   "dir_x": -0.4138,
+   "dir_z": -0.9104,
+   "width": 3.4,
+   "name": "Berners Place",
+   "kind": "road",
+   "street_width": 5.8
+  },
+  {
+   "x": -96.23,
+   "y": 0.0,
+   "z": -445.35,
+   "dir_x": -0.539,
+   "dir_z": -0.8423,
+   "width": 6.25,
+   "name": "Berners Street",
+   "kind": "road",
+   "street_width": 14.37
+  },
+  {
+   "x": 483.0,
+   "y": 0.0,
+   "z": -372.54,
+   "dir_x": 0.8691,
+   "dir_z": -0.4947,
+   "width": 3.45,
+   "name": "Bucknall Street",
+   "kind": "road",
+   "street_width": 5.85
+  },
+  {
+   "x": 496.71,
+   "y": 0.0,
+   "z": 232.29,
+   "dir_x": 0.9982,
+   "dir_z": -0.0596,
+   "width": 2.5,
+   "name": "Cecil Court",
+   "kind": "pedestrian",
+   "street_width": 5.08
+  },
+  {
+   "x": 513.65,
+   "y": 0.0,
+   "z": 326.92,
+   "dir_x": 0.636,
+   "dir_z": 0.7717,
+   "width": 10.0,
+   "name": "Charing Cross Road",
+   "kind": "road",
+   "street_width": 22.39
+  },
+  {
+   "x": -477.67,
+   "y": 0.0,
+   "z": 258.66,
+   "dir_x": -0.8359,
+   "dir_z": 0.5489,
+   "width": 5.28,
+   "name": "Clifford Street",
+   "kind": "road",
+   "street_width": 9.1
+  },
+  {
+   "x": -482.89,
+   "y": 0.0,
+   "z": 207.62,
+   "dir_x": -0.5852,
+   "dir_z": 0.8109,
+   "width": 3.0,
+   "name": "Coach and Horses Yard",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": -484.3,
+   "y": 0.0,
+   "z": 129.04,
+   "dir_x": -0.6073,
+   "dir_z": 0.7944,
+   "width": 8.49,
+   "name": "Conduit Street",
+   "kind": "road",
+   "street_width": 14.63
+  },
+  {
+   "x": 497.1,
+   "y": 0.0,
+   "z": 157.24,
+   "dir_x": 0.8315,
+   "dir_z": -0.5555,
+   "width": 6.25,
+   "name": "Cranbourn Street",
+   "kind": "road",
+   "street_width": 13.42
+  },
+  {
+   "x": 498.5,
+   "y": 0.0,
+   "z": -87.11,
+   "dir_x": 0.9635,
+   "dir_z": -0.2678,
+   "width": 6.25,
+   "name": "Earlham Street",
+   "kind": "road",
+   "street_width": 11.45
+  },
+  {
+   "x": -79.42,
+   "y": 0.0,
+   "z": -446.43,
+   "dir_x": 0.9571,
+   "dir_z": -0.2898,
+   "width": 7.5,
+   "name": "Eastcastle Street",
+   "kind": "road",
+   "street_width": 14.6
+  },
+  {
+   "x": -488.82,
+   "y": 0.0,
+   "z": 297.58,
+   "dir_x": -0.8267,
+   "dir_z": 0.5627,
+   "width": 5.46,
+   "name": "Grafton Street",
+   "kind": "road",
+   "street_width": 9.42
+  },
+  {
+   "x": -490.65,
+   "y": 0.0,
+   "z": -318.78,
+   "dir_x": -0.9483,
+   "dir_z": 0.3174,
+   "width": 6.5,
+   "name": "Great Castle Street",
+   "kind": "road",
+   "street_width": 13.0
+  },
+  {
+   "x": 493.45,
+   "y": 0.0,
+   "z": 105.17,
+   "dir_x": 0.9989,
+   "dir_z": -0.0459,
+   "width": 6.25,
+   "name": "Great Newport Street",
+   "kind": "road",
+   "street_width": 12.05
+  },
+  {
+   "x": -425.44,
+   "y": 0.0,
+   "z": -427.17,
+   "dir_x": -0.3009,
+   "dir_z": -0.9537,
+   "width": 8.0,
+   "name": "Great Portland Street",
+   "kind": "road",
+   "street_width": 13.44
+  },
+  {
+   "x": -328.47,
+   "y": 0.0,
+   "z": -439.7,
+   "dir_x": -0.284,
+   "dir_z": -0.9588,
+   "width": 6.25,
+   "name": "Great Titchfield Street",
+   "kind": "road",
+   "street_width": 11.05
+  },
+  {
+   "x": -497.72,
+   "y": 0.0,
+   "z": -84.86,
+   "dir_x": -0.9517,
+   "dir_z": 0.3071,
+   "width": 6.25,
+   "name": "Hanover Street",
+   "kind": "road",
+   "street_width": 11.61
+  },
+  {
+   "x": 200.21,
+   "y": 0.0,
+   "z": -449.19,
+   "dir_x": 0.8166,
+   "dir_z": -0.5773,
+   "width": 3.0,
+   "name": "Hanway Place",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": 253.72,
+   "y": 0.0,
+   "z": -456.11,
+   "dir_x": -0.5472,
+   "dir_z": -0.837,
+   "width": 3.41,
+   "name": "Hanway Place",
+   "kind": "road",
+   "street_width": 5.81
+  },
+  {
+   "x": 266.18,
+   "y": 0.0,
+   "z": -455.48,
+   "dir_x": 0.9755,
+   "dir_z": -0.2199,
+   "width": 3.0,
+   "name": "Hanway Street",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": 184.18,
+   "y": 0.0,
+   "z": 360.74,
+   "dir_x": 0.5579,
+   "dir_z": 0.8299,
+   "width": 10.0,
+   "name": "Haymarket",
+   "kind": "road",
+   "street_width": 20.76
+  },
+  {
+   "x": 148.93,
+   "y": 0.0,
+   "z": 367.08,
+   "dir_x": -0.8633,
+   "dir_z": 0.5047,
+   "width": 6.25,
+   "name": "Jermyn Street",
+   "kind": "road",
+   "street_width": 10.84
+  },
+  {
+   "x": 490.97,
+   "y": 0.0,
+   "z": 4.66,
+   "dir_x": 0.9961,
+   "dir_z": 0.0886,
+   "width": 3.86,
+   "name": "Litchfield Street",
+   "kind": "road",
+   "street_width": 6.26
+  },
+  {
+   "x": -489.85,
+   "y": 0.0,
+   "z": 19.62,
+   "dir_x": -0.5874,
+   "dir_z": 0.8093,
+   "width": 5.0,
+   "name": "Maddox Street",
+   "kind": "road",
+   "street_width": 7.79
+  },
+  {
+   "x": -505.41,
+   "y": 0.0,
+   "z": -378.95,
+   "dir_x": -0.9563,
+   "dir_z": 0.2925,
+   "width": 7.65,
+   "name": "Margaret Street",
+   "kind": "road",
+   "street_width": 13.19
+  },
+  {
+   "x": -313.3,
+   "y": 0.0,
+   "z": -440.24,
+   "dir_x": 0.9524,
+   "dir_z": -0.3049,
+   "width": 6.25,
+   "name": "Margaret Street",
+   "kind": "road",
+   "street_width": 12.73
+  },
+  {
+   "x": -210.69,
+   "y": 0.0,
+   "z": -441.98,
+   "dir_x": -1.0,
+   "dir_z": -0.0068,
+   "width": 3.0,
+   "name": "Marylebone Passage",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": -490.69,
+   "y": 0.0,
+   "z": 13.95,
+   "dir_x": -0.7975,
+   "dir_z": -0.6033,
+   "width": 3.0,
+   "name": "Mason's Arms Mews",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": -484.28,
+   "y": 0.0,
+   "z": 53.04,
+   "dir_x": -0.7734,
+   "dir_z": -0.6339,
+   "width": 3.03,
+   "name": "Mill Street",
+   "kind": "road",
+   "street_width": 5.43
+  },
+  {
+   "x": -488.85,
+   "y": 0.0,
+   "z": 296.41,
+   "dir_x": -0.6358,
+   "dir_z": -0.7718,
+   "width": 7.94,
+   "name": "New Bond Street",
+   "kind": "pedestrian",
+   "street_width": 11.94
+  },
+  {
+   "x": 491.3,
+   "y": 0.0,
+   "z": -194.1,
+   "dir_x": 0.6133,
+   "dir_z": -0.7898,
+   "width": 5.87,
+   "name": "New Compton Street",
+   "kind": "road",
+   "street_width": 10.13
+  },
+  {
+   "x": 480.06,
+   "y": 0.0,
+   "z": -435.08,
+   "dir_x": 0.9634,
+   "dir_z": -0.268,
+   "width": 9.51,
+   "name": "New Oxford Street",
+   "kind": "road",
+   "street_width": 16.39
+  },
+  {
+   "x": -1.0,
+   "y": 0.0,
+   "z": -438.48,
+   "dir_x": -0.3951,
+   "dir_z": -0.9186,
+   "width": 6.25,
+   "name": "Newman Street",
+   "kind": "road",
+   "street_width": 14.59
+  },
+  {
+   "x": -415.6,
+   "y": 0.0,
+   "z": 387.87,
+   "dir_x": 0.5273,
+   "dir_z": 0.8497,
+   "width": 6.25,
+   "name": "Old Bond Street",
+   "kind": "road",
+   "street_width": 12.26
+  },
+  {
+   "x": 418.81,
+   "y": 0.0,
+   "z": 365.86,
+   "dir_x": -0.9995,
+   "dir_z": 0.0325,
+   "width": 3.0,
+   "name": "Orange Street",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": 269.02,
+   "y": 0.0,
+   "z": 368.75,
+   "dir_x": 0.6035,
+   "dir_z": 0.7974,
+   "width": 5.34,
+   "name": "Oxendon Street",
+   "kind": "road",
+   "street_width": 9.2
+  },
+  {
+   "x": -488.47,
+   "y": 0.0,
+   "z": -246.06,
+   "dir_x": -0.9825,
+   "dir_z": 0.186,
+   "width": 15.02,
+   "name": "Oxford Street",
+   "kind": "pedestrian",
+   "street_width": 26.87
+  },
+  {
+   "x": 263.76,
+   "y": 0.0,
+   "z": 368.38,
+   "dir_x": -0.8662,
+   "dir_z": 0.4997,
+   "width": 6.5,
+   "name": "Panton Street",
+   "kind": "road",
+   "street_width": 12.95
+  },
+  {
+   "x": 17.35,
+   "y": 0.0,
+   "z": 370.79,
+   "dir_x": -0.8763,
+   "dir_z": 0.4817,
+   "width": 16.98,
+   "name": "Piccadilly",
+   "kind": "road",
+   "street_width": 23.16
+  },
+  {
+   "x": -491.87,
+   "y": 0.0,
+   "z": -169.71,
+   "dir_x": -0.9481,
+   "dir_z": 0.3181,
+   "width": 6.25,
+   "name": "Princes Street",
+   "kind": "road",
+   "street_width": 13.85
+  },
+  {
+   "x": 122.15,
+   "y": 0.0,
+   "z": -442.29,
+   "dir_x": -0.4904,
+   "dir_z": -0.8715,
+   "width": 5.92,
+   "name": "Rathbone Place",
+   "kind": "road",
+   "street_width": 10.21
+  },
+  {
+   "x": -505.34,
+   "y": 0.0,
+   "z": -383.16,
+   "dir_x": -0.2799,
+   "dir_z": -0.96,
+   "width": 10.0,
+   "name": "Regent Street",
+   "kind": "road",
+   "street_width": 28.47
+  },
+  {
+   "x": 52.94,
+   "y": 0.0,
+   "z": 363.76,
+   "dir_x": 0.5133,
+   "dir_z": 0.8582,
+   "width": 12.0,
+   "name": "Regent Street St James's",
+   "kind": "road",
+   "street_width": 26.65
+  },
+  {
+   "x": -203.49,
+   "y": 0.0,
+   "z": 370.29,
+   "dir_x": 0.5203,
+   "dir_z": 0.854,
+   "width": 6.25,
+   "name": "Sackville Street",
+   "kind": "road",
+   "street_width": 13.61
+  },
+  {
+   "x": 493.5,
+   "y": 0.0,
+   "z": -132.75,
+   "dir_x": 0.5697,
+   "dir_z": -0.8219,
+   "width": 9.14,
+   "name": "Shaftesbury Avenue",
+   "kind": "road",
+   "street_width": 15.76
+  },
+  {
+   "x": 482.86,
+   "y": 0.0,
+   "z": -309.33,
+   "dir_x": 0.999,
+   "dir_z": 0.045,
+   "width": 8.32,
+   "name": "St Giles High Street",
+   "kind": "road",
+   "street_width": 14.35
+  },
+  {
+   "x": 495.19,
+   "y": 0.0,
+   "z": 173.5,
+   "dir_x": 0.9997,
+   "dir_z": -0.0225,
+   "width": 2.5,
+   "name": "St Martin's Court",
+   "kind": "pedestrian",
+   "street_width": 4.9
+  },
+  {
+   "x": 495.98,
+   "y": 0.0,
+   "z": 204.22,
+   "dir_x": 0.9995,
+   "dir_z": -0.0323,
+   "width": 2.5,
+   "name": "St Martin's Court",
+   "kind": "pedestrian",
+   "street_width": 6.26
+  },
+  {
+   "x": 377.32,
+   "y": 0.0,
+   "z": 353.8,
+   "dir_x": 0.2256,
+   "dir_z": 0.9742,
+   "width": 5.36,
+   "name": "St Martin's Street",
+   "kind": "pedestrian",
+   "street_width": 9.36
+  },
+  {
+   "x": 493.66,
+   "y": 0.0,
+   "z": -190.69,
+   "dir_x": 0.6885,
+   "dir_z": 0.7253,
+   "width": 3.0,
+   "name": "St. Giles Passage",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": -498.08,
+   "y": 0.0,
+   "z": -204.87,
+   "dir_x": -0.291,
+   "dir_z": -0.9567,
+   "width": 3.0,
+   "name": "Swallow Place",
+   "kind": "pedestrian",
+   "street_width": 5.4
+  },
+  {
+   "x": -153.14,
+   "y": 0.0,
+   "z": 368.96,
+   "dir_x": 0.5134,
+   "dir_z": 0.8581,
+   "width": 2.5,
+   "name": "Swallow Street",
+   "kind": "road",
+   "street_width": 4.9
+  },
+  {
+   "x": 315.54,
+   "y": 0.0,
+   "z": -446.89,
+   "dir_x": -0.3821,
+   "dir_z": -0.9241,
+   "width": 10.0,
+   "name": "Tottenham Court Road",
+   "kind": "road",
+   "street_width": 21.45
+  },
+  {
+   "x": 494.63,
+   "y": 0.0,
+   "z": -80.74,
+   "dir_x": 0.3002,
+   "dir_z": 0.9539,
+   "width": 4.66,
+   "name": "Tower Street",
+   "kind": "road",
+   "street_width": 8.03
+  },
+  {
+   "x": -101.53,
+   "y": 0.0,
+   "z": 377.85,
+   "dir_x": -0.8961,
+   "dir_z": 0.4439,
+   "width": 5.0,
+   "name": "Vine Street",
+   "kind": "road",
+   "street_width": 8.11
+  },
+  {
+   "x": -134.74,
+   "y": 0.0,
+   "z": -435.02,
+   "dir_x": -0.4169,
+   "dir_z": -0.9089,
+   "width": 3.0,
+   "name": "Wells Mews",
+   "kind": "road",
+   "street_width": 5.4
+  },
+  {
+   "x": -167.34,
+   "y": 0.0,
+   "z": -445.61,
+   "dir_x": -0.5323,
+   "dir_z": -0.8466,
+   "width": 3.56,
+   "name": "Wells Street",
+   "kind": "road",
+   "street_width": 5.96
+  },
+  {
+   "x": 494.69,
+   "y": 0.0,
+   "z": -24.23,
+   "dir_x": 0.7144,
+   "dir_z": 0.6997,
+   "width": 4.5,
+   "name": "West Street",
+   "kind": "road",
+   "street_width": 7.11
+  },
+  {
+   "x": 316.81,
+   "y": 0.0,
+   "z": 356.44,
+   "dir_x": 0.445,
+   "dir_z": 0.8955,
+   "width": 6.21,
+   "name": "Whitcomb Street",
+   "kind": "road",
+   "street_width": 10.7
+  }
+ ],
+ "parking": [
+  {
+   "x": -450.16,
+   "y": 0.0,
+   "z": -393.3,
+   "heading_deg": 252.4,
+   "kind": "car",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -455.5,
+   "y": 0.0,
+   "z": -391.61,
+   "heading_deg": 252.4,
+   "kind": "car",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -465.78,
+   "y": 0.0,
+   "z": -388.4,
+   "heading_deg": 342.4,
+   "kind": "scooter",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -466.78,
+   "y": 0.0,
+   "z": -388.09,
+   "heading_deg": 342.4,
+   "kind": "scooter",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -467.78,
+   "y": 0.0,
+   "z": -387.77,
+   "heading_deg": 342.4,
+   "kind": "scooter",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -468.78,
+   "y": 0.0,
+   "z": -387.45,
+   "heading_deg": 342.4,
+   "kind": "scooter",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -469.78,
+   "y": 0.0,
+   "z": -387.13,
+   "heading_deg": 342.4,
+   "kind": "scooter",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -470.79,
+   "y": 0.0,
+   "z": -386.82,
+   "heading_deg": 342.4,
+   "kind": "scooter",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": -471.79,
+   "y": 0.0,
+   "z": -386.5,
+   "heading_deg": 342.4,
+   "kind": "scooter",
+   "street": "Margaret Street",
+   "edge": 5
+  },
+  {
+   "x": 204.22,
+   "y": 0.0,
+   "z": -317.33,
+   "heading_deg": 65.0,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 7
+  },
+  {
+   "x": 209.3,
+   "y": 0.0,
+   "z": -319.69,
+   "heading_deg": 65.0,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 7
+  },
+  {
+   "x": 234.79,
+   "y": 0.0,
+   "z": -310.96,
+   "heading_deg": 154.8,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 7
+  },
+  {
+   "x": 253.01,
+   "y": 0.0,
+   "z": -272.02,
+   "heading_deg": 154.7,
+   "kind": "van",
+   "street": "Soho Square",
+   "edge": 8
+  },
+  {
+   "x": 255.66,
+   "y": 0.0,
+   "z": -266.64,
+   "heading_deg": 154.7,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 8
+  },
+  {
+   "x": 258.05,
+   "y": 0.0,
+   "z": -261.57,
+   "heading_deg": 154.7,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 8
+  },
+  {
+   "x": 357.02,
+   "y": 0.0,
+   "z": 56.26,
+   "heading_deg": 59.8,
+   "kind": "scooter",
+   "street": "Gerrard Place",
+   "edge": 12
+  },
+  {
+   "x": 357.55,
+   "y": 0.0,
+   "z": 57.17,
+   "heading_deg": 59.8,
+   "kind": "scooter",
+   "street": "Gerrard Place",
+   "edge": 12
+  },
+  {
+   "x": 358.08,
+   "y": 0.0,
+   "z": 58.08,
+   "heading_deg": 59.8,
+   "kind": "scooter",
+   "street": "Gerrard Place",
+   "edge": 12
+  },
+  {
+   "x": 358.6,
+   "y": 0.0,
+   "z": 58.98,
+   "heading_deg": 59.8,
+   "kind": "scooter",
+   "street": "Gerrard Place",
+   "edge": 12
+  },
+  {
+   "x": 359.13,
+   "y": 0.0,
+   "z": 59.89,
+   "heading_deg": 59.8,
+   "kind": "scooter",
+   "street": "Gerrard Place",
+   "edge": 12
+  },
+  {
+   "x": 359.66,
+   "y": 0.0,
+   "z": 60.8,
+   "heading_deg": 59.8,
+   "kind": "scooter",
+   "street": "Gerrard Place",
+   "edge": 12
+  },
+  {
+   "x": 360.19,
+   "y": 0.0,
+   "z": 61.71,
+   "heading_deg": 59.8,
+   "kind": "scooter",
+   "street": "Gerrard Place",
+   "edge": 12
+  },
+  {
+   "x": 258.6,
+   "y": 0.0,
+   "z": -232.82,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 259.02,
+   "y": 0.0,
+   "z": -231.86,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 259.44,
+   "y": 0.0,
+   "z": -230.9,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 259.87,
+   "y": 0.0,
+   "z": -229.94,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 260.29,
+   "y": 0.0,
+   "z": -228.98,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 260.71,
+   "y": 0.0,
+   "z": -228.02,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 261.13,
+   "y": 0.0,
+   "z": -227.05,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 265.12,
+   "y": 0.0,
+   "z": -217.85,
+   "heading_deg": 156.3,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 267.37,
+   "y": 0.0,
+   "z": -212.72,
+   "heading_deg": 156.3,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 269.63,
+   "y": 0.0,
+   "z": -207.6,
+   "heading_deg": 156.3,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 25
+  },
+  {
+   "x": 281.8,
+   "y": 0.0,
+   "z": -179.72,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 26
+  },
+  {
+   "x": 284.16,
+   "y": 0.0,
+   "z": -174.64,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 26
+  },
+  {
+   "x": 286.53,
+   "y": 0.0,
+   "z": -169.56,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 26
+  },
+  {
+   "x": 296.71,
+   "y": 0.0,
+   "z": -147.91,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 299.07,
+   "y": 0.0,
+   "z": -142.83,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 301.43,
+   "y": 0.0,
+   "z": -137.75,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 307.25,
+   "y": 0.0,
+   "z": -125.21,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 309.61,
+   "y": 0.0,
+   "z": -120.14,
+   "heading_deg": 155.1,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 315.24,
+   "y": 0.0,
+   "z": -108.03,
+   "heading_deg": 155.3,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 317.52,
+   "y": 0.0,
+   "z": -102.94,
+   "heading_deg": 155.9,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 324.9,
+   "y": 0.0,
+   "z": -86.43,
+   "heading_deg": 155.9,
+   "kind": "car",
+   "street": "Greek Street",
+   "edge": 28
+  },
+  {
+   "x": 204.64,
+   "y": 0.0,
+   "z": -203.85,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 206.99,
+   "y": 0.0,
+   "z": -198.77,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 214.07,
+   "y": 0.0,
+   "z": -183.44,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 216.41,
+   "y": 0.0,
+   "z": -178.35,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 218.76,
+   "y": 0.0,
+   "z": -173.27,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 221.11,
+   "y": 0.0,
+   "z": -168.19,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 228.09,
+   "y": 0.0,
+   "z": -153.06,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 230.7,
+   "y": 0.0,
+   "z": -147.65,
+   "heading_deg": 155.2,
+   "kind": "van",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 233.12,
+   "y": 0.0,
+   "z": -142.16,
+   "heading_deg": 155.2,
+   "kind": "car",
+   "street": "Frith Street",
+   "edge": 29
+  },
+  {
+   "x": 374.47,
+   "y": 0.0,
+   "z": -50.18,
+   "heading_deg": 237.0,
+   "kind": "car",
+   "street": "Romilly Street",
+   "edge": 39
+  },
+  {
+   "x": 369.77,
+   "y": 0.0,
+   "z": -47.13,
+   "heading_deg": 237.0,
+   "kind": "car",
+   "street": "Romilly Street",
+   "edge": 39
+  },
+  {
+   "x": -97.95,
+   "y": 0.0,
+   "z": -231.1,
+   "heading_deg": 64.1,
+   "kind": "car",
+   "street": "Noel Street",
+   "edge": 52
+  },
+  {
+   "x": -92.91,
+   "y": 0.0,
+   "z": -233.54,
+   "heading_deg": 64.1,
+   "kind": "car",
+   "street": "Noel Street",
+   "edge": 52
+  },
+  {
+   "x": -120.67,
+   "y": 0.0,
+   "z": -171.92,
+   "heading_deg": 335.2,
+   "kind": "car",
+   "street": "Poland Street",
+   "edge": 58
+  },
+  {
+   "x": -123.01,
+   "y": 0.0,
+   "z": -177.01,
+   "heading_deg": 335.2,
+   "kind": "car",
+   "street": "Poland Street",
+   "edge": 58
+  },
+  {
+   "x": -125.43,
+   "y": 0.0,
+   "z": -182.5,
+   "heading_deg": 335.2,
+   "kind": "van",
+   "street": "Poland Street",
+   "edge": 58
+  },
+  {
+   "x": -128.04,
+   "y": 0.0,
+   "z": -187.91,
+   "heading_deg": 335.2,
+   "kind": "car",
+   "street": "Poland Street",
+   "edge": 58
+  },
+  {
+   "x": 108.81,
+   "y": 0.0,
+   "z": -26.97,
+   "heading_deg": 334.8,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 106.42,
+   "y": 0.0,
+   "z": -32.03,
+   "heading_deg": 334.8,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 104.04,
+   "y": 0.0,
+   "z": -37.1,
+   "heading_deg": 334.8,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 101.66,
+   "y": 0.0,
+   "z": -42.16,
+   "heading_deg": 335.1,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 94.12,
+   "y": 0.0,
+   "z": -58.78,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 91.81,
+   "y": 0.0,
+   "z": -63.88,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 89.5,
+   "y": 0.0,
+   "z": -68.98,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 86.93,
+   "y": 0.0,
+   "z": -74.4,
+   "heading_deg": 335.6,
+   "kind": "van",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 84.54,
+   "y": 0.0,
+   "z": -79.91,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 82.23,
+   "y": 0.0,
+   "z": -85.01,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 79.92,
+   "y": 0.0,
+   "z": -90.11,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 74.55,
+   "y": 0.0,
+   "z": -101.95,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 72.23,
+   "y": 0.0,
+   "z": -107.05,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 69.92,
+   "y": 0.0,
+   "z": -112.15,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": 67.61,
+   "y": 0.0,
+   "z": -117.25,
+   "heading_deg": 335.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 68
+  },
+  {
+   "x": -153.13,
+   "y": 0.0,
+   "z": 248.51,
+   "heading_deg": 319.9,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -156.74,
+   "y": 0.0,
+   "z": 244.22,
+   "heading_deg": 319.9,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -160.33,
+   "y": 0.0,
+   "z": 239.64,
+   "heading_deg": 326.5,
+   "kind": "van",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -163.55,
+   "y": 0.0,
+   "z": 234.58,
+   "heading_deg": 326.5,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -166.64,
+   "y": 0.0,
+   "z": 229.91,
+   "heading_deg": 326.5,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -169.73,
+   "y": 0.0,
+   "z": 225.24,
+   "heading_deg": 326.5,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -180.16,
+   "y": 0.0,
+   "z": 209.78,
+   "heading_deg": 325.7,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -183.31,
+   "y": 0.0,
+   "z": 205.15,
+   "heading_deg": 325.7,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -192.99,
+   "y": 0.0,
+   "z": 190.67,
+   "heading_deg": 326.6,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -196.02,
+   "y": 0.0,
+   "z": 186.01,
+   "heading_deg": 328.0,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -198.99,
+   "y": 0.0,
+   "z": 181.26,
+   "heading_deg": 328.0,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -201.96,
+   "y": 0.0,
+   "z": 176.51,
+   "heading_deg": 328.0,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -204.93,
+   "y": 0.0,
+   "z": 171.77,
+   "heading_deg": 328.0,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -207.89,
+   "y": 0.0,
+   "z": 167.02,
+   "heading_deg": 328.3,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -214.53,
+   "y": 0.0,
+   "z": 156.28,
+   "heading_deg": 328.3,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -217.47,
+   "y": 0.0,
+   "z": 151.52,
+   "heading_deg": 328.3,
+   "kind": "car",
+   "street": "Warwick Street",
+   "edge": 80
+  },
+  {
+   "x": -69.02,
+   "y": 0.0,
+   "z": 48.8,
+   "heading_deg": 151.8,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -66.37,
+   "y": 0.0,
+   "z": 53.74,
+   "heading_deg": 151.8,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -63.73,
+   "y": 0.0,
+   "z": 58.67,
+   "heading_deg": 151.8,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -61.09,
+   "y": 0.0,
+   "z": 63.61,
+   "heading_deg": 151.8,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -58.44,
+   "y": 0.0,
+   "z": 68.55,
+   "heading_deg": 151.8,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -55.8,
+   "y": 0.0,
+   "z": 73.48,
+   "heading_deg": 151.8,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -53.16,
+   "y": 0.0,
+   "z": 78.42,
+   "heading_deg": 151.8,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -45.06,
+   "y": 0.0,
+   "z": 93.31,
+   "heading_deg": 148.9,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -41.37,
+   "y": 0.0,
+   "z": 98.28,
+   "heading_deg": 142.1,
+   "kind": "van",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -37.76,
+   "y": 0.0,
+   "z": 103.08,
+   "heading_deg": 142.1,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -34.32,
+   "y": 0.0,
+   "z": 107.49,
+   "heading_deg": 142.1,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -30.88,
+   "y": 0.0,
+   "z": 111.91,
+   "heading_deg": 142.1,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -20.47,
+   "y": 0.0,
+   "z": 125.26,
+   "heading_deg": 142.1,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -17.03,
+   "y": 0.0,
+   "z": 129.68,
+   "heading_deg": 142.1,
+   "kind": "car",
+   "street": "Great Pulteney Street",
+   "edge": 101
+  },
+  {
+   "x": -109.11,
+   "y": 0.0,
+   "z": -435.09,
+   "heading_deg": 252.4,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 116
+  },
+  {
+   "x": -114.86,
+   "y": 0.0,
+   "z": -433.37,
+   "heading_deg": 252.4,
+   "kind": "van",
+   "street": "Eastcastle Street",
+   "edge": 116
+  },
+  {
+   "x": -58.17,
+   "y": 0.0,
+   "z": -364.65,
+   "heading_deg": 336.3,
+   "kind": "car",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -60.42,
+   "y": 0.0,
+   "z": -369.78,
+   "heading_deg": 336.3,
+   "kind": "car",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -62.92,
+   "y": 0.0,
+   "z": -375.24,
+   "heading_deg": 336.3,
+   "kind": "van",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -65.49,
+   "y": 0.0,
+   "z": -381.1,
+   "heading_deg": 336.3,
+   "kind": "van",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -72.31,
+   "y": 0.0,
+   "z": -396.8,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -72.73,
+   "y": 0.0,
+   "z": -397.76,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -73.16,
+   "y": 0.0,
+   "z": -398.72,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -73.58,
+   "y": 0.0,
+   "z": -399.69,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -74.0,
+   "y": 0.0,
+   "z": -400.65,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -76.57,
+   "y": 0.0,
+   "z": -406.51,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -76.99,
+   "y": 0.0,
+   "z": -407.47,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -77.41,
+   "y": 0.0,
+   "z": -408.43,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -77.83,
+   "y": 0.0,
+   "z": -409.4,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -78.25,
+   "y": 0.0,
+   "z": -410.36,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -78.67,
+   "y": 0.0,
+   "z": -411.32,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -79.1,
+   "y": 0.0,
+   "z": -412.28,
+   "heading_deg": 246.3,
+   "kind": "scooter",
+   "street": "Berners Street",
+   "edge": 119
+  },
+  {
+   "x": -437.05,
+   "y": 0.0,
+   "z": -54.28,
+   "heading_deg": 218.4,
+   "kind": "van",
+   "street": "Maddox Street",
+   "edge": 135
+  },
+  {
+   "x": -440.86,
+   "y": 0.0,
+   "z": -49.64,
+   "heading_deg": 218.4,
+   "kind": "car",
+   "street": "Maddox Street",
+   "edge": 135
+  },
+  {
+   "x": -444.34,
+   "y": 0.0,
+   "z": -45.25,
+   "heading_deg": 218.4,
+   "kind": "car",
+   "street": "Maddox Street",
+   "edge": 135
+  },
+  {
+   "x": -447.82,
+   "y": 0.0,
+   "z": -40.87,
+   "heading_deg": 218.4,
+   "kind": "car",
+   "street": "Maddox Street",
+   "edge": 135
+  },
+  {
+   "x": -451.3,
+   "y": 0.0,
+   "z": -36.48,
+   "heading_deg": 218.4,
+   "kind": "car",
+   "street": "Maddox Street",
+   "edge": 135
+  },
+  {
+   "x": -471.44,
+   "y": 0.0,
+   "z": -9.72,
+   "heading_deg": 215.4,
+   "kind": "car",
+   "street": "Maddox Street",
+   "edge": 136
+  },
+  {
+   "x": -474.69,
+   "y": 0.0,
+   "z": -5.15,
+   "heading_deg": 215.4,
+   "kind": "car",
+   "street": "Maddox Street",
+   "edge": 136
+  },
+  {
+   "x": -477.93,
+   "y": 0.0,
+   "z": -0.59,
+   "heading_deg": 215.4,
+   "kind": "car",
+   "street": "Maddox Street",
+   "edge": 136
+  },
+  {
+   "x": -418.54,
+   "y": 0.0,
+   "z": 116.06,
+   "heading_deg": 149.2,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 150
+  },
+  {
+   "x": -415.67,
+   "y": 0.0,
+   "z": 120.87,
+   "heading_deg": 149.2,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 150
+  },
+  {
+   "x": -412.8,
+   "y": 0.0,
+   "z": 125.68,
+   "heading_deg": 149.2,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 150
+  },
+  {
+   "x": -409.93,
+   "y": 0.0,
+   "z": 130.49,
+   "heading_deg": 149.2,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 150
+  },
+  {
+   "x": -486.09,
+   "y": 0.0,
+   "z": 262.34,
+   "heading_deg": 56.7,
+   "kind": "car",
+   "street": "Clifford Street",
+   "edge": 154
+  },
+  {
+   "x": -474.8,
+   "y": 0.0,
+   "z": 254.93,
+   "heading_deg": 56.7,
+   "kind": "car",
+   "street": "Clifford Street",
+   "edge": 154
+  },
+  {
+   "x": -470.12,
+   "y": 0.0,
+   "z": 251.85,
+   "heading_deg": 56.7,
+   "kind": "car",
+   "street": "Clifford Street",
+   "edge": 154
+  },
+  {
+   "x": -444.18,
+   "y": 0.0,
+   "z": 234.54,
+   "heading_deg": 57.5,
+   "kind": "car",
+   "street": "Clifford Street",
+   "edge": 155
+  },
+  {
+   "x": -439.46,
+   "y": 0.0,
+   "z": 231.54,
+   "heading_deg": 57.5,
+   "kind": "car",
+   "street": "Clifford Street",
+   "edge": 155
+  },
+  {
+   "x": -434.73,
+   "y": 0.0,
+   "z": 228.53,
+   "heading_deg": 57.5,
+   "kind": "car",
+   "street": "Clifford Street",
+   "edge": 155
+  },
+  {
+   "x": -429.62,
+   "y": 0.0,
+   "z": 225.39,
+   "heading_deg": 57.5,
+   "kind": "van",
+   "street": "Clifford Street",
+   "edge": 155
+  },
+  {
+   "x": -389.28,
+   "y": 0.0,
+   "z": 243.9,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -386.25,
+   "y": 0.0,
+   "z": 248.6,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -383.21,
+   "y": 0.0,
+   "z": 253.31,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -380.17,
+   "y": 0.0,
+   "z": 258.01,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -377.13,
+   "y": 0.0,
+   "z": 262.72,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -374.1,
+   "y": 0.0,
+   "z": 267.42,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -371.06,
+   "y": 0.0,
+   "z": 272.13,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -365.29,
+   "y": 0.0,
+   "z": 281.06,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -362.26,
+   "y": 0.0,
+   "z": 285.76,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -352.26,
+   "y": 0.0,
+   "z": 301.24,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -349.22,
+   "y": 0.0,
+   "z": 305.95,
+   "heading_deg": 147.2,
+   "kind": "car",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -346.05,
+   "y": 0.0,
+   "z": 311.04,
+   "heading_deg": 147.2,
+   "kind": "van",
+   "street": "Old Burlington Street",
+   "edge": 157
+  },
+  {
+   "x": -410.89,
+   "y": 0.0,
+   "z": 310.17,
+   "heading_deg": 327.0,
+   "kind": "car",
+   "street": "Cork Street",
+   "edge": 159
+  },
+  {
+   "x": -414.24,
+   "y": 0.0,
+   "z": 305.19,
+   "heading_deg": 327.0,
+   "kind": "van",
+   "street": "Cork Street",
+   "edge": 159
+  },
+  {
+   "x": -424.43,
+   "y": 0.0,
+   "z": 289.3,
+   "heading_deg": 327.0,
+   "kind": "car",
+   "street": "Cork Street",
+   "edge": 159
+  },
+  {
+   "x": -427.48,
+   "y": 0.0,
+   "z": 284.6,
+   "heading_deg": 327.0,
+   "kind": "car",
+   "street": "Cork Street",
+   "edge": 159
+  },
+  {
+   "x": -430.53,
+   "y": 0.0,
+   "z": 279.9,
+   "heading_deg": 327.0,
+   "kind": "car",
+   "street": "Cork Street",
+   "edge": 159
+  },
+  {
+   "x": -441.11,
+   "y": 0.0,
+   "z": 263.6,
+   "heading_deg": 327.0,
+   "kind": "car",
+   "street": "Cork Street",
+   "edge": 159
+  },
+  {
+   "x": -444.16,
+   "y": 0.0,
+   "z": 258.9,
+   "heading_deg": 327.0,
+   "kind": "car",
+   "street": "Cork Street",
+   "edge": 159
+  },
+  {
+   "x": -367.7,
+   "y": 0.0,
+   "z": 144.91,
+   "heading_deg": 57.1,
+   "kind": "car",
+   "street": "New Burlington Street",
+   "edge": 160
+  },
+  {
+   "x": -363.0,
+   "y": 0.0,
+   "z": 141.87,
+   "heading_deg": 57.1,
+   "kind": "car",
+   "street": "New Burlington Street",
+   "edge": 160
+  },
+  {
+   "x": -358.3,
+   "y": 0.0,
+   "z": 138.83,
+   "heading_deg": 57.1,
+   "kind": "car",
+   "street": "New Burlington Street",
+   "edge": 160
+  },
+  {
+   "x": -353.6,
+   "y": 0.0,
+   "z": 135.79,
+   "heading_deg": 57.1,
+   "kind": "car",
+   "street": "New Burlington Street",
+   "edge": 160
+  },
+  {
+   "x": -348.61,
+   "y": 0.0,
+   "z": 132.45,
+   "heading_deg": 57.1,
+   "kind": "van",
+   "street": "New Burlington Street",
+   "edge": 160
+  },
+  {
+   "x": -343.24,
+   "y": 0.0,
+   "z": 128.97,
+   "heading_deg": 57.1,
+   "kind": "van",
+   "street": "New Burlington Street",
+   "edge": 160
+  },
+  {
+   "x": -331.41,
+   "y": 0.0,
+   "z": 121.32,
+   "heading_deg": 57.1,
+   "kind": "van",
+   "street": "New Burlington Street",
+   "edge": 160
+  },
+  {
+   "x": 156.62,
+   "y": 0.0,
+   "z": 302.69,
+   "heading_deg": 73.5,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 192
+  },
+  {
+   "x": 161.99,
+   "y": 0.0,
+   "z": 301.1,
+   "heading_deg": 73.5,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 192
+  },
+  {
+   "x": 180.42,
+   "y": 0.0,
+   "z": 295.63,
+   "heading_deg": 73.5,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 192
+  },
+  {
+   "x": 185.79,
+   "y": 0.0,
+   "z": 294.04,
+   "heading_deg": 73.5,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 192
+  },
+  {
+   "x": 191.16,
+   "y": 0.0,
+   "z": 292.44,
+   "heading_deg": 73.5,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 192
+  },
+  {
+   "x": 196.53,
+   "y": 0.0,
+   "z": 290.85,
+   "heading_deg": 73.5,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 192
+  },
+  {
+   "x": 201.9,
+   "y": 0.0,
+   "z": 289.26,
+   "heading_deg": 73.5,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 192
+  },
+  {
+   "x": 240.6,
+   "y": 0.0,
+   "z": 277.98,
+   "heading_deg": 74.2,
+   "kind": "car",
+   "street": "Coventry Street",
+   "edge": 194
+  },
+  {
+   "x": 286.86,
+   "y": 0.0,
+   "z": 296.08,
+   "heading_deg": 152.7,
+   "kind": "car",
+   "street": "Whitcomb Street",
+   "edge": 204
+  },
+  {
+   "x": 289.52,
+   "y": 0.0,
+   "z": 301.46,
+   "heading_deg": 152.7,
+   "kind": "van",
+   "street": "Whitcomb Street",
+   "edge": 204
+  },
+  {
+   "x": 292.46,
+   "y": 0.0,
+   "z": 307.15,
+   "heading_deg": 152.7,
+   "kind": "van",
+   "street": "Whitcomb Street",
+   "edge": 204
+  },
+  {
+   "x": 295.29,
+   "y": 0.0,
+   "z": 312.43,
+   "heading_deg": 152.7,
+   "kind": "car",
+   "street": "Whitcomb Street",
+   "edge": 204
+  },
+  {
+   "x": 297.86,
+   "y": 0.0,
+   "z": 317.41,
+   "heading_deg": 152.7,
+   "kind": "car",
+   "street": "Whitcomb Street",
+   "edge": 204
+  },
+  {
+   "x": 114.94,
+   "y": 0.0,
+   "z": 270.2,
+   "heading_deg": 151.3,
+   "kind": "car",
+   "street": "Great Windmill Street",
+   "edge": 206
+  },
+  {
+   "x": 117.63,
+   "y": 0.0,
+   "z": 275.11,
+   "heading_deg": 151.3,
+   "kind": "car",
+   "street": "Great Windmill Street",
+   "edge": 206
+  },
+  {
+   "x": 120.32,
+   "y": 0.0,
+   "z": 280.02,
+   "heading_deg": 151.3,
+   "kind": "car",
+   "street": "Great Windmill Street",
+   "edge": 206
+  },
+  {
+   "x": 123.01,
+   "y": 0.0,
+   "z": 284.93,
+   "heading_deg": 151.3,
+   "kind": "car",
+   "street": "Great Windmill Street",
+   "edge": 206
+  },
+  {
+   "x": -201.15,
+   "y": 0.0,
+   "z": 377.84,
+   "heading_deg": 328.6,
+   "kind": "van",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -209.15,
+   "y": 0.0,
+   "z": 364.91,
+   "heading_deg": 328.6,
+   "kind": "car",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -212.06,
+   "y": 0.0,
+   "z": 360.13,
+   "heading_deg": 328.6,
+   "kind": "car",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -219.52,
+   "y": 0.0,
+   "z": 347.89,
+   "heading_deg": 328.6,
+   "kind": "car",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -222.55,
+   "y": 0.0,
+   "z": 342.71,
+   "heading_deg": 328.6,
+   "kind": "van",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -225.76,
+   "y": 0.0,
+   "z": 337.64,
+   "heading_deg": 328.6,
+   "kind": "car",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -228.8,
+   "y": 0.0,
+   "z": 332.46,
+   "heading_deg": 328.6,
+   "kind": "van",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -232.01,
+   "y": 0.0,
+   "z": 327.39,
+   "heading_deg": 328.6,
+   "kind": "car",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -238.9,
+   "y": 0.0,
+   "z": 316.08,
+   "heading_deg": 328.6,
+   "kind": "car",
+   "street": "Sackville Street",
+   "edge": 227
+  },
+  {
+   "x": -308.9,
+   "y": 0.0,
+   "z": 316.86,
+   "heading_deg": 239.4,
+   "kind": "car",
+   "street": "Burlington Gardens",
+   "edge": 231
+  },
+  {
+   "x": -313.72,
+   "y": 0.0,
+   "z": 319.71,
+   "heading_deg": 239.4,
+   "kind": "car",
+   "street": "Burlington Gardens",
+   "edge": 231
+  },
+  {
+   "x": -318.54,
+   "y": 0.0,
+   "z": 322.56,
+   "heading_deg": 239.4,
+   "kind": "car",
+   "street": "Burlington Gardens",
+   "edge": 231
+  },
+  {
+   "x": -357.86,
+   "y": 0.0,
+   "z": 347.2,
+   "heading_deg": 236.9,
+   "kind": "car",
+   "street": "Burlington Gardens",
+   "edge": 232
+  },
+  {
+   "x": -362.55,
+   "y": 0.0,
+   "z": 350.26,
+   "heading_deg": 236.9,
+   "kind": "car",
+   "street": "Burlington Gardens",
+   "edge": 232
+  },
+  {
+   "x": -383.94,
+   "y": 0.0,
+   "z": 172.11,
+   "heading_deg": 148.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 238
+  },
+  {
+   "x": -380.87,
+   "y": 0.0,
+   "z": 177.26,
+   "heading_deg": 148.3,
+   "kind": "van",
+   "street": "Savile Row",
+   "edge": 238
+  },
+  {
+   "x": 253.14,
+   "y": 0.0,
+   "z": 42.45,
+   "heading_deg": 329.2,
+   "kind": "car",
+   "street": "Dean Street",
+   "edge": 259
+  },
+  {
+   "x": 266.13,
+   "y": 0.0,
+   "z": 243.36,
+   "heading_deg": 156.9,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 304
+  },
+  {
+   "x": 263.68,
+   "y": 0.0,
+   "z": 237.88,
+   "heading_deg": 156.9,
+   "kind": "van",
+   "street": "Wardour Street",
+   "edge": 304
+  },
+  {
+   "x": 261.42,
+   "y": 0.0,
+   "z": 232.32,
+   "heading_deg": 156.9,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 304
+  },
+  {
+   "x": 259.22,
+   "y": 0.0,
+   "z": 227.17,
+   "heading_deg": 156.9,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 304
+  },
+  {
+   "x": 257.02,
+   "y": 0.0,
+   "z": 222.02,
+   "heading_deg": 156.9,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 304
+  },
+  {
+   "x": 254.83,
+   "y": 0.0,
+   "z": 216.87,
+   "heading_deg": 156.9,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 304
+  },
+  {
+   "x": -364.16,
+   "y": 0.0,
+   "z": 203.17,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -361.05,
+   "y": 0.0,
+   "z": 207.82,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -357.95,
+   "y": 0.0,
+   "z": 212.48,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -349.38,
+   "y": 0.0,
+   "z": 225.32,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -346.28,
+   "y": 0.0,
+   "z": 229.98,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -343.17,
+   "y": 0.0,
+   "z": 234.64,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -340.06,
+   "y": 0.0,
+   "z": 239.3,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -336.96,
+   "y": 0.0,
+   "z": 243.96,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -333.71,
+   "y": 0.0,
+   "z": 249.01,
+   "heading_deg": 146.3,
+   "kind": "van",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -330.3,
+   "y": 0.0,
+   "z": 253.94,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -322.81,
+   "y": 0.0,
+   "z": 265.35,
+   "heading_deg": 146.3,
+   "kind": "van",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -319.26,
+   "y": 0.0,
+   "z": 270.68,
+   "heading_deg": 146.3,
+   "kind": "van",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -315.84,
+   "y": 0.0,
+   "z": 275.61,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -312.6,
+   "y": 0.0,
+   "z": 280.66,
+   "heading_deg": 146.3,
+   "kind": "van",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -309.19,
+   "y": 0.0,
+   "z": 285.6,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": -306.08,
+   "y": 0.0,
+   "z": 290.26,
+   "heading_deg": 146.3,
+   "kind": "car",
+   "street": "Savile Row",
+   "edge": 312
+  },
+  {
+   "x": 243.11,
+   "y": 0.0,
+   "z": 332.61,
+   "heading_deg": 328.0,
+   "kind": "van",
+   "street": "Oxendon Street",
+   "edge": 317
+  },
+  {
+   "x": 239.72,
+   "y": 0.0,
+   "z": 327.18,
+   "heading_deg": 328.0,
+   "kind": "van",
+   "street": "Oxendon Street",
+   "edge": 317
+  },
+  {
+   "x": 236.46,
+   "y": 0.0,
+   "z": 322.14,
+   "heading_deg": 328.0,
+   "kind": "car",
+   "street": "Oxendon Street",
+   "edge": 317
+  },
+  {
+   "x": 233.49,
+   "y": 0.0,
+   "z": 317.39,
+   "heading_deg": 328.0,
+   "kind": "car",
+   "street": "Oxendon Street",
+   "edge": 317
+  },
+  {
+   "x": 230.53,
+   "y": 0.0,
+   "z": 312.64,
+   "heading_deg": 328.0,
+   "kind": "car",
+   "street": "Oxendon Street",
+   "edge": 317
+  },
+  {
+   "x": -71.93,
+   "y": 0.0,
+   "z": -446.03,
+   "heading_deg": 253.2,
+   "kind": "van",
+   "street": "Eastcastle Street",
+   "edge": 326
+  },
+  {
+   "x": -372.4,
+   "y": 0.0,
+   "z": -352.96,
+   "heading_deg": 72.1,
+   "kind": "car",
+   "street": "Great Castle Street",
+   "edge": 332
+  },
+  {
+   "x": -99.14,
+   "y": 0.0,
+   "z": -42.93,
+   "heading_deg": 241.9,
+   "kind": "car",
+   "street": "Broadwick Street",
+   "edge": 390
+  },
+  {
+   "x": -104.08,
+   "y": 0.0,
+   "z": -40.29,
+   "heading_deg": 241.9,
+   "kind": "car",
+   "street": "Broadwick Street",
+   "edge": 390
+  },
+  {
+   "x": -133.88,
+   "y": 0.0,
+   "z": -24.72,
+   "heading_deg": 242.7,
+   "kind": "car",
+   "street": "Broadwick Street",
+   "edge": 391
+  },
+  {
+   "x": -138.85,
+   "y": 0.0,
+   "z": -22.14,
+   "heading_deg": 242.7,
+   "kind": "car",
+   "street": "Broadwick Street",
+   "edge": 391
+  },
+  {
+   "x": -148.92,
+   "y": 0.0,
+   "z": -17.0,
+   "heading_deg": 332.7,
+   "kind": "scooter",
+   "street": "Broadwick Street",
+   "edge": 391
+  },
+  {
+   "x": -149.85,
+   "y": 0.0,
+   "z": -16.52,
+   "heading_deg": 332.7,
+   "kind": "scooter",
+   "street": "Broadwick Street",
+   "edge": 391
+  },
+  {
+   "x": -359.6,
+   "y": 0.0,
+   "z": -423.42,
+   "heading_deg": 252.0,
+   "kind": "car",
+   "street": "Margaret Street",
+   "edge": 417
+  },
+  {
+   "x": -364.92,
+   "y": 0.0,
+   "z": -421.7,
+   "heading_deg": 252.0,
+   "kind": "car",
+   "street": "Margaret Street",
+   "edge": 417
+  },
+  {
+   "x": -370.66,
+   "y": 0.0,
+   "z": -419.94,
+   "heading_deg": 252.0,
+   "kind": "van",
+   "street": "Margaret Street",
+   "edge": 417
+  },
+  {
+   "x": -376.34,
+   "y": 0.0,
+   "z": -418.0,
+   "heading_deg": 252.0,
+   "kind": "car",
+   "street": "Margaret Street",
+   "edge": 417
+  },
+  {
+   "x": -387.49,
+   "y": 0.0,
+   "z": -414.51,
+   "heading_deg": 252.2,
+   "kind": "van",
+   "street": "Margaret Street",
+   "edge": 418
+  },
+  {
+   "x": -449.92,
+   "y": 0.0,
+   "z": -328.8,
+   "heading_deg": 72.9,
+   "kind": "van",
+   "street": "Great Castle Street",
+   "edge": 420
+  },
+  {
+   "x": -444.15,
+   "y": 0.0,
+   "z": -330.47,
+   "heading_deg": 72.9,
+   "kind": "car",
+   "street": "Great Castle Street",
+   "edge": 420
+  },
+  {
+   "x": -438.8,
+   "y": 0.0,
+   "z": -332.12,
+   "heading_deg": 72.9,
+   "kind": "car",
+   "street": "Great Castle Street",
+   "edge": 420
+  },
+  {
+   "x": -433.45,
+   "y": 0.0,
+   "z": -333.77,
+   "heading_deg": 72.9,
+   "kind": "car",
+   "street": "Great Castle Street",
+   "edge": 420
+  },
+  {
+   "x": -420.08,
+   "y": 0.0,
+   "z": -338.0,
+   "heading_deg": 72.9,
+   "kind": "van",
+   "street": "Great Castle Street",
+   "edge": 420
+  },
+  {
+   "x": 116.83,
+   "y": 0.0,
+   "z": -256.52,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Dean Street",
+   "edge": 437
+  },
+  {
+   "x": 117.25,
+   "y": 0.0,
+   "z": -255.56,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Dean Street",
+   "edge": 437
+  },
+  {
+   "x": 117.68,
+   "y": 0.0,
+   "z": -254.6,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Dean Street",
+   "edge": 437
+  },
+  {
+   "x": 118.1,
+   "y": 0.0,
+   "z": -253.64,
+   "heading_deg": 66.3,
+   "kind": "scooter",
+   "street": "Dean Street",
+   "edge": 437
+  },
+  {
+   "x": 242.53,
+   "y": 0.0,
+   "z": -234.76,
+   "heading_deg": 245.9,
+   "kind": "van",
+   "street": "Soho Square",
+   "edge": 441
+  },
+  {
+   "x": 237.1,
+   "y": 0.0,
+   "z": -232.21,
+   "heading_deg": 245.9,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 441
+  },
+  {
+   "x": 225.72,
+   "y": 0.0,
+   "z": -227.15,
+   "heading_deg": 246.3,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 442
+  },
+  {
+   "x": 220.59,
+   "y": 0.0,
+   "z": -224.9,
+   "heading_deg": 246.3,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 442
+  },
+  {
+   "x": 215.46,
+   "y": 0.0,
+   "z": -222.65,
+   "heading_deg": 246.3,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 442
+  },
+  {
+   "x": 182.56,
+   "y": 0.0,
+   "z": -227.93,
+   "heading_deg": 335.0,
+   "kind": "van",
+   "street": "Soho Square",
+   "edge": 443
+  },
+  {
+   "x": 179.93,
+   "y": 0.0,
+   "z": -233.32,
+   "heading_deg": 335.0,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 443
+  },
+  {
+   "x": 177.57,
+   "y": 0.0,
+   "z": -238.4,
+   "heading_deg": 335.0,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 443
+  },
+  {
+   "x": 165.03,
+   "y": 0.0,
+   "z": -265.17,
+   "heading_deg": 334.8,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 444
+  },
+  {
+   "x": 162.65,
+   "y": 0.0,
+   "z": -270.24,
+   "heading_deg": 334.8,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 444
+  },
+  {
+   "x": 160.27,
+   "y": 0.0,
+   "z": -275.31,
+   "heading_deg": 334.8,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 444
+  },
+  {
+   "x": 169.31,
+   "y": 0.0,
+   "z": -301.27,
+   "heading_deg": 65.7,
+   "kind": "van",
+   "street": "Soho Square",
+   "edge": 444
+  },
+  {
+   "x": 174.74,
+   "y": 0.0,
+   "z": -303.83,
+   "heading_deg": 65.7,
+   "kind": "car",
+   "street": "Soho Square",
+   "edge": 444
+  },
+  {
+   "x": -301.96,
+   "y": 0.0,
+   "z": -348.16,
+   "heading_deg": 344.7,
+   "kind": "car",
+   "street": "Great Titchfield Street",
+   "edge": 497
+  },
+  {
+   "x": 116.76,
+   "y": 0.0,
+   "z": -448.06,
+   "heading_deg": 150.6,
+   "kind": "car",
+   "street": "Rathbone Place",
+   "edge": 503
+  },
+  {
+   "x": 119.79,
+   "y": 0.0,
+   "z": -442.88,
+   "heading_deg": 150.6,
+   "kind": "van",
+   "street": "Rathbone Place",
+   "edge": 503
+  },
+  {
+   "x": 127.0,
+   "y": 0.0,
+   "z": -430.07,
+   "heading_deg": 150.6,
+   "kind": "van",
+   "street": "Rathbone Place",
+   "edge": 503
+  },
+  {
+   "x": 129.85,
+   "y": 0.0,
+   "z": -424.79,
+   "heading_deg": 150.6,
+   "kind": "car",
+   "street": "Rathbone Place",
+   "edge": 503
+  },
+  {
+   "x": 134.75,
+   "y": 0.0,
+   "z": -415.91,
+   "heading_deg": 151.3,
+   "kind": "van",
+   "street": "Rathbone Place",
+   "edge": 504
+  },
+  {
+   "x": 137.83,
+   "y": 0.0,
+   "z": -410.29,
+   "heading_deg": 151.3,
+   "kind": "van",
+   "street": "Rathbone Place",
+   "edge": 504
+  },
+  {
+   "x": 140.62,
+   "y": 0.0,
+   "z": -404.98,
+   "heading_deg": 151.3,
+   "kind": "car",
+   "street": "Rathbone Place",
+   "edge": 504
+  },
+  {
+   "x": 143.31,
+   "y": 0.0,
+   "z": -400.07,
+   "heading_deg": 151.3,
+   "kind": "car",
+   "street": "Rathbone Place",
+   "edge": 504
+  },
+  {
+   "x": -367.38,
+   "y": 0.0,
+   "z": -96.85,
+   "heading_deg": 331.2,
+   "kind": "scooter",
+   "street": "Great Marlborough Street",
+   "edge": 547
+  },
+  {
+   "x": -366.46,
+   "y": 0.0,
+   "z": -97.36,
+   "heading_deg": 331.2,
+   "kind": "scooter",
+   "street": "Great Marlborough Street",
+   "edge": 547
+  },
+  {
+   "x": -365.54,
+   "y": 0.0,
+   "z": -97.86,
+   "heading_deg": 331.2,
+   "kind": "scooter",
+   "street": "Great Marlborough Street",
+   "edge": 547
+  },
+  {
+   "x": -23.96,
+   "y": 0.0,
+   "z": -291.79,
+   "heading_deg": 333.8,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 548
+  },
+  {
+   "x": -26.43,
+   "y": 0.0,
+   "z": -296.81,
+   "heading_deg": 333.8,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 548
+  },
+  {
+   "x": -28.91,
+   "y": 0.0,
+   "z": -301.83,
+   "heading_deg": 333.8,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 548
+  },
+  {
+   "x": -31.38,
+   "y": 0.0,
+   "z": -306.86,
+   "heading_deg": 333.8,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 548
+  },
+  {
+   "x": -198.92,
+   "y": 0.0,
+   "z": -406.79,
+   "heading_deg": 252.5,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 564
+  },
+  {
+   "x": -204.67,
+   "y": 0.0,
+   "z": -405.08,
+   "heading_deg": 252.5,
+   "kind": "van",
+   "street": "Eastcastle Street",
+   "edge": 564
+  },
+  {
+   "x": -210.36,
+   "y": 0.0,
+   "z": -403.18,
+   "heading_deg": 252.5,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 564
+  },
+  {
+   "x": -215.7,
+   "y": 0.0,
+   "z": -401.5,
+   "heading_deg": 252.5,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 564
+  },
+  {
+   "x": -221.46,
+   "y": 0.0,
+   "z": -399.8,
+   "heading_deg": 252.5,
+   "kind": "van",
+   "street": "Eastcastle Street",
+   "edge": 564
+  },
+  {
+   "x": -227.15,
+   "y": 0.0,
+   "z": -397.9,
+   "heading_deg": 252.5,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 564
+  },
+  {
+   "x": -239.98,
+   "y": 0.0,
+   "z": -393.86,
+   "heading_deg": 252.5,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 564
+  },
+  {
+   "x": -269.87,
+   "y": 0.0,
+   "z": -384.39,
+   "heading_deg": 252.3,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 565
+  },
+  {
+   "x": -275.2,
+   "y": 0.0,
+   "z": -382.69,
+   "heading_deg": 252.3,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 565
+  },
+  {
+   "x": -280.54,
+   "y": 0.0,
+   "z": -380.99,
+   "heading_deg": 252.3,
+   "kind": "car",
+   "street": "Eastcastle Street",
+   "edge": 565
+  },
+  {
+   "x": -363.23,
+   "y": 0.0,
+   "z": -105.98,
+   "heading_deg": 61.5,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 578
+  },
+  {
+   "x": -358.31,
+   "y": 0.0,
+   "z": -108.66,
+   "heading_deg": 61.5,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 578
+  },
+  {
+   "x": -305.24,
+   "y": 0.0,
+   "z": -135.11,
+   "heading_deg": 66.9,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 579
+  },
+  {
+   "x": -274.49,
+   "y": 0.0,
+   "z": -149.14,
+   "heading_deg": 64.3,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 580
+  },
+  {
+   "x": -269.44,
+   "y": 0.0,
+   "z": -151.56,
+   "heading_deg": 64.3,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 580
+  },
+  {
+   "x": -264.4,
+   "y": 0.0,
+   "z": -153.99,
+   "heading_deg": 64.3,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 580
+  },
+  {
+   "x": -259.35,
+   "y": 0.0,
+   "z": -156.42,
+   "heading_deg": 64.3,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 580
+  },
+  {
+   "x": -254.31,
+   "y": 0.0,
+   "z": -158.85,
+   "heading_deg": 64.3,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 580
+  },
+  {
+   "x": -249.26,
+   "y": 0.0,
+   "z": -161.28,
+   "heading_deg": 64.3,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 580
+  },
+  {
+   "x": -216.66,
+   "y": 0.0,
+   "z": -176.21,
+   "heading_deg": 65.6,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 581
+  },
+  {
+   "x": -211.56,
+   "y": 0.0,
+   "z": -178.52,
+   "heading_deg": 65.6,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 581
+  },
+  {
+   "x": -195.88,
+   "y": 0.0,
+   "z": -185.63,
+   "heading_deg": 65.6,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 581
+  },
+  {
+   "x": -158.22,
+   "y": 0.0,
+   "z": -203.14,
+   "heading_deg": 65.6,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 583
+  },
+  {
+   "x": -153.12,
+   "y": 0.0,
+   "z": -205.45,
+   "heading_deg": 65.6,
+   "kind": "car",
+   "street": "Great Marlborough Street",
+   "edge": 583
+  },
+  {
+   "x": 4.27,
+   "y": 0.0,
+   "z": -236.55,
+   "heading_deg": 331.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 589
+  },
+  {
+   "x": 1.61,
+   "y": 0.0,
+   "z": -241.47,
+   "heading_deg": 331.6,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 589
+  },
+  {
+   "x": -1.33,
+   "y": 0.0,
+   "z": -246.71,
+   "heading_deg": 331.6,
+   "kind": "van",
+   "street": "Wardour Street",
+   "edge": 589
+  },
+  {
+   "x": 82.19,
+   "y": 0.0,
+   "z": 71.71,
+   "heading_deg": 50.2,
+   "kind": "car",
+   "street": "Brewer Street",
+   "edge": 603
+  },
+  {
+   "x": 86.5,
+   "y": 0.0,
+   "z": 68.12,
+   "heading_deg": 50.2,
+   "kind": "car",
+   "street": "Brewer Street",
+   "edge": 603
+  },
+  {
+   "x": 1.2,
+   "y": 0.0,
+   "z": -91.08,
+   "heading_deg": 241.1,
+   "kind": "car",
+   "street": "Broadwick Street",
+   "edge": 606
+  },
+  {
+   "x": -29.35,
+   "y": 0.0,
+   "z": -74.18,
+   "heading_deg": 240.9,
+   "kind": "car",
+   "street": "Broadwick Street",
+   "edge": 607
+  },
+  {
+   "x": -1.47,
+   "y": 0.0,
+   "z": 7.7,
+   "heading_deg": 239.8,
+   "kind": "scooter",
+   "street": "Ingestre Place",
+   "edge": 609
+  },
+  {
+   "x": -2.0,
+   "y": 0.0,
+   "z": 6.79,
+   "heading_deg": 239.8,
+   "kind": "scooter",
+   "street": "Ingestre Place",
+   "edge": 609
+  },
+  {
+   "x": -2.53,
+   "y": 0.0,
+   "z": 5.88,
+   "heading_deg": 239.8,
+   "kind": "scooter",
+   "street": "Ingestre Place",
+   "edge": 609
+  },
+  {
+   "x": -3.06,
+   "y": 0.0,
+   "z": 4.98,
+   "heading_deg": 239.8,
+   "kind": "scooter",
+   "street": "Ingestre Place",
+   "edge": 609
+  },
+  {
+   "x": -27.46,
+   "y": 0.0,
+   "z": -168.92,
+   "heading_deg": 150.9,
+   "kind": "car",
+   "street": "Berwick Street",
+   "edge": 655
+  },
+  {
+   "x": -24.74,
+   "y": 0.0,
+   "z": -164.02,
+   "heading_deg": 150.9,
+   "kind": "car",
+   "street": "Berwick Street",
+   "edge": 655
+  },
+  {
+   "x": -22.01,
+   "y": 0.0,
+   "z": -159.13,
+   "heading_deg": 150.9,
+   "kind": "car",
+   "street": "Berwick Street",
+   "edge": 655
+  },
+  {
+   "x": -19.29,
+   "y": 0.0,
+   "z": -154.24,
+   "heading_deg": 150.9,
+   "kind": "car",
+   "street": "Berwick Street",
+   "edge": 655
+  },
+  {
+   "x": -4.58,
+   "y": 0.0,
+   "z": -127.15,
+   "heading_deg": 151.7,
+   "kind": "car",
+   "street": "Berwick Street",
+   "edge": 656
+  },
+  {
+   "x": -1.93,
+   "y": 0.0,
+   "z": -122.22,
+   "heading_deg": 151.7,
+   "kind": "car",
+   "street": "Berwick Street",
+   "edge": 656
+  },
+  {
+   "x": 316.4,
+   "y": 0.0,
+   "z": 351.32,
+   "heading_deg": 153.6,
+   "kind": "van",
+   "street": "Whitcomb Street",
+   "edge": 761
+  },
+  {
+   "x": 319.16,
+   "y": 0.0,
+   "z": 356.65,
+   "heading_deg": 153.6,
+   "kind": "car",
+   "street": "Whitcomb Street",
+   "edge": 761
+  },
+  {
+   "x": 321.74,
+   "y": 0.0,
+   "z": 362.07,
+   "heading_deg": 153.6,
+   "kind": "van",
+   "street": "Whitcomb Street",
+   "edge": 761
+  },
+  {
+   "x": -119.88,
+   "y": 0.0,
+   "z": 273.56,
+   "heading_deg": 94.2,
+   "kind": "car",
+   "street": "Glasshouse Street",
+   "edge": 795
+  },
+  {
+   "x": -114.3,
+   "y": 0.0,
+   "z": 273.97,
+   "heading_deg": 94.2,
+   "kind": "car",
+   "street": "Glasshouse Street",
+   "edge": 795
+  },
+  {
+   "x": -108.71,
+   "y": 0.0,
+   "z": 274.38,
+   "heading_deg": 94.2,
+   "kind": "car",
+   "street": "Glasshouse Street",
+   "edge": 795
+  },
+  {
+   "x": 254.8,
+   "y": 0.0,
+   "z": -24.69,
+   "heading_deg": 56.4,
+   "kind": "car",
+   "street": "Old Compton Street",
+   "edge": 803
+  },
+  {
+   "x": 259.85,
+   "y": 0.0,
+   "z": -27.92,
+   "heading_deg": 56.4,
+   "kind": "van",
+   "street": "Old Compton Street",
+   "edge": 803
+  },
+  {
+   "x": 264.8,
+   "y": 0.0,
+   "z": -31.32,
+   "heading_deg": 56.4,
+   "kind": "car",
+   "street": "Old Compton Street",
+   "edge": 803
+  },
+  {
+   "x": -458.98,
+   "y": 0.0,
+   "z": -99.83,
+   "heading_deg": 251.5,
+   "kind": "van",
+   "street": "Hanover Street",
+   "edge": 857
+  },
+  {
+   "x": -464.7,
+   "y": 0.0,
+   "z": -98.02,
+   "heading_deg": 251.5,
+   "kind": "car",
+   "street": "Hanover Street",
+   "edge": 857
+  },
+  {
+   "x": -470.01,
+   "y": 0.0,
+   "z": -96.25,
+   "heading_deg": 251.5,
+   "kind": "car",
+   "street": "Hanover Street",
+   "edge": 857
+  },
+  {
+   "x": -480.28,
+   "y": 0.0,
+   "z": -92.81,
+   "heading_deg": 251.5,
+   "kind": "car",
+   "street": "Hanover Street",
+   "edge": 858
+  },
+  {
+   "x": 103.48,
+   "y": 0.0,
+   "z": -286.99,
+   "heading_deg": 156.0,
+   "kind": "car",
+   "street": "Dean Street",
+   "edge": 869
+  },
+  {
+   "x": 105.76,
+   "y": 0.0,
+   "z": -281.88,
+   "heading_deg": 156.0,
+   "kind": "car",
+   "street": "Dean Street",
+   "edge": 869
+  },
+  {
+   "x": 108.28,
+   "y": 0.0,
+   "z": -276.44,
+   "heading_deg": 156.0,
+   "kind": "van",
+   "street": "Dean Street",
+   "edge": 869
+  },
+  {
+   "x": -143.68,
+   "y": 0.0,
+   "z": -394.54,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -143.27,
+   "y": 0.0,
+   "z": -393.58,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -142.85,
+   "y": 0.0,
+   "z": -392.61,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -142.44,
+   "y": 0.0,
+   "z": -391.65,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -142.03,
+   "y": 0.0,
+   "z": -390.68,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -141.61,
+   "y": 0.0,
+   "z": -389.72,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -138.66,
+   "y": 0.0,
+   "z": -382.83,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -138.24,
+   "y": 0.0,
+   "z": -381.87,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -137.83,
+   "y": 0.0,
+   "z": -380.9,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -137.41,
+   "y": 0.0,
+   "z": -379.94,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -137.0,
+   "y": 0.0,
+   "z": -378.97,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -136.58,
+   "y": 0.0,
+   "z": -378.01,
+   "heading_deg": 66.8,
+   "kind": "scooter",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -133.25,
+   "y": 0.0,
+   "z": -370.12,
+   "heading_deg": 156.8,
+   "kind": "car",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -131.04,
+   "y": 0.0,
+   "z": -364.98,
+   "heading_deg": 156.8,
+   "kind": "car",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": -128.83,
+   "y": 0.0,
+   "z": -359.83,
+   "heading_deg": 156.8,
+   "kind": "car",
+   "street": "Wells Street",
+   "edge": 873
+  },
+  {
+   "x": 152.31,
+   "y": 0.0,
+   "z": 131.87,
+   "heading_deg": 153.9,
+   "kind": "car",
+   "street": "Rupert Street",
+   "edge": 881
+  },
+  {
+   "x": -1.41,
+   "y": 0.0,
+   "z": -434.31,
+   "heading_deg": 156.7,
+   "kind": "car",
+   "street": "Newman Street",
+   "edge": 903
+  },
+  {
+   "x": 0.8,
+   "y": 0.0,
+   "z": -429.16,
+   "heading_deg": 156.7,
+   "kind": "car",
+   "street": "Newman Street",
+   "edge": 903
+  },
+  {
+   "x": 3.01,
+   "y": 0.0,
+   "z": -424.02,
+   "heading_deg": 156.7,
+   "kind": "car",
+   "street": "Newman Street",
+   "edge": 903
+  },
+  {
+   "x": 5.47,
+   "y": 0.0,
+   "z": -418.55,
+   "heading_deg": 156.7,
+   "kind": "van",
+   "street": "Newman Street",
+   "edge": 903
+  },
+  {
+   "x": 7.75,
+   "y": 0.0,
+   "z": -413.0,
+   "heading_deg": 156.7,
+   "kind": "car",
+   "street": "Newman Street",
+   "edge": 903
+  },
+  {
+   "x": 11.03,
+   "y": 0.0,
+   "z": -405.57,
+   "heading_deg": 155.6,
+   "kind": "car",
+   "street": "Newman Street",
+   "edge": 904
+  },
+  {
+   "x": 13.35,
+   "y": 0.0,
+   "z": -400.47,
+   "heading_deg": 155.6,
+   "kind": "car",
+   "street": "Newman Street",
+   "edge": 904
+  },
+  {
+   "x": 15.66,
+   "y": 0.0,
+   "z": -395.37,
+   "heading_deg": 155.6,
+   "kind": "car",
+   "street": "Newman Street",
+   "edge": 904
+  },
+  {
+   "x": 18.23,
+   "y": 0.0,
+   "z": -389.95,
+   "heading_deg": 155.6,
+   "kind": "van",
+   "street": "Newman Street",
+   "edge": 904
+  },
+  {
+   "x": 147.62,
+   "y": 0.0,
+   "z": 370.13,
+   "heading_deg": 329.7,
+   "kind": "scooter",
+   "street": "Jermyn Street",
+   "edge": 924
+  },
+  {
+   "x": 159.0,
+   "y": 0.0,
+   "z": 363.48,
+   "heading_deg": 329.7,
+   "kind": "scooter",
+   "street": "Jermyn Street",
+   "edge": 924
+  },
+  {
+   "x": 159.9,
+   "y": 0.0,
+   "z": 362.95,
+   "heading_deg": 329.7,
+   "kind": "scooter",
+   "street": "Jermyn Street",
+   "edge": 924
+  },
+  {
+   "x": 160.81,
+   "y": 0.0,
+   "z": 362.42,
+   "heading_deg": 329.7,
+   "kind": "scooter",
+   "street": "Jermyn Street",
+   "edge": 924
+  },
+  {
+   "x": -388.99,
+   "y": 0.0,
+   "z": 371.58,
+   "heading_deg": 237.5,
+   "kind": "car",
+   "street": "Burlington Gardens",
+   "edge": 935
+  },
+  {
+   "x": -384.27,
+   "y": 0.0,
+   "z": 368.57,
+   "heading_deg": 237.5,
+   "kind": "car",
+   "street": "Burlington Gardens",
+   "edge": 935
+  },
+  {
+   "x": 51.67,
+   "y": 0.0,
+   "z": -146.79,
+   "heading_deg": 332.0,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 49.07,
+   "y": 0.0,
+   "z": -151.74,
+   "heading_deg": 332.2,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 42.41,
+   "y": 0.0,
+   "z": -164.28,
+   "heading_deg": 242.2,
+   "kind": "scooter",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 41.92,
+   "y": 0.0,
+   "z": -165.21,
+   "heading_deg": 242.2,
+   "kind": "scooter",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 41.43,
+   "y": 0.0,
+   "z": -166.14,
+   "heading_deg": 242.2,
+   "kind": "scooter",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 40.94,
+   "y": 0.0,
+   "z": -167.07,
+   "heading_deg": 242.2,
+   "kind": "scooter",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 40.45,
+   "y": 0.0,
+   "z": -168.0,
+   "heading_deg": 242.2,
+   "kind": "scooter",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 39.96,
+   "y": 0.0,
+   "z": -168.93,
+   "heading_deg": 242.2,
+   "kind": "scooter",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 39.47,
+   "y": 0.0,
+   "z": -169.86,
+   "heading_deg": 242.2,
+   "kind": "scooter",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 33.7,
+   "y": 0.0,
+   "z": -180.93,
+   "heading_deg": 332.2,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 31.09,
+   "y": 0.0,
+   "z": -185.89,
+   "heading_deg": 332.2,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 28.48,
+   "y": 0.0,
+   "z": -190.84,
+   "heading_deg": 332.2,
+   "kind": "car",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": 25.6,
+   "y": 0.0,
+   "z": -196.1,
+   "heading_deg": 332.2,
+   "kind": "van",
+   "street": "Wardour Street",
+   "edge": 1103
+  },
+  {
+   "x": -179.62,
+   "y": 0.0,
+   "z": -34.71,
+   "heading_deg": 336.2,
+   "kind": "car",
+   "street": "Marshall Street",
+   "edge": 1241
+  },
+  {
+   "x": -359.25,
+   "y": 0.0,
+   "z": -317.01,
+   "heading_deg": 72.7,
+   "kind": "car",
+   "street": "Market Place",
+   "edge": 1244
+  },
+  {
+   "x": -353.91,
+   "y": 0.0,
+   "z": -318.67,
+   "heading_deg": 72.7,
+   "kind": "car",
+   "street": "Market Place",
+   "edge": 1244
+  },
+  {
+   "x": -315.48,
+   "y": 0.0,
+   "z": -386.37,
+   "heading_deg": 344.7,
+   "kind": "car",
+   "street": "Great Titchfield Street",
+   "edge": 1265
+  },
+  {
+   "x": -316.96,
+   "y": 0.0,
+   "z": -391.77,
+   "heading_deg": 344.7,
+   "kind": "car",
+   "street": "Great Titchfield Street",
+   "edge": 1265
+  },
+  {
+   "x": -318.44,
+   "y": 0.0,
+   "z": -397.17,
+   "heading_deg": 344.7,
+   "kind": "car",
+   "street": "Great Titchfield Street",
+   "edge": 1265
+  },
+  {
+   "x": -319.92,
+   "y": 0.0,
+   "z": -402.57,
+   "heading_deg": 344.7,
+   "kind": "car",
+   "street": "Great Titchfield Street",
+   "edge": 1265
+  }
+ ],
+ "helipads": [
+  {
+   "x": 376.07,
+   "y": 117.12,
+   "z": -378.83,
+   "radius": 7.77,
+   "height_above_ground": 117.0,
+   "roof_clear_radius": 8.77,
+   "key": "centre_point"
+  },
+  {
+   "x": 155.55,
+   "y": 14.12,
+   "z": 244.53,
+   "radius": 9.0,
+   "height_above_ground": 14.0,
+   "roof_clear_radius": 40.15
+  },
+  {
+   "x": -104.12,
+   "y": 28.12,
+   "z": -249.35,
+   "radius": 9.0,
+   "height_above_ground": 28.0,
+   "roof_clear_radius": 14.47
+  },
+  {
+   "x": -376.19,
+   "y": 21.12,
+   "z": 226.32,
+   "radius": 9.0,
+   "height_above_ground": 21.0,
+   "roof_clear_radius": 12.76
+  },
+  {
+   "x": 6.22,
+   "y": 49.12,
+   "z": -7.62,
+   "radius": 7.91,
+   "height_above_ground": 49.0,
+   "roof_clear_radius": 8.91
+  },
+  {
+   "x": 452.06,
+   "y": 38.62,
+   "z": -141.33,
+   "radius": 8.51,
+   "height_above_ground": 38.5,
+   "roof_clear_radius": 9.51
+  },
+  {
+   "x": -395.14,
+   "y": 24.62,
+   "z": -140.69,
+   "radius": 9.0,
+   "height_above_ground": 24.5,
+   "roof_clear_radius": 23.23
+  },
+  {
+   "x": 452.72,
+   "y": 31.62,
+   "z": 293.83,
+   "radius": 8.45,
+   "height_above_ground": 31.5,
+   "roof_clear_radius": 9.45
+  }
+ ]
+}

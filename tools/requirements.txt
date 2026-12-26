@@ -1,0 +1,15 @@
+# Python packages for the map tools in tools/map/ (Python 3.11 or newer).
+#   pip install -r tools/requirements.txt
+numpy>=1.26
+shapely>=2.0
+mapbox-earcut>=1.0
+scipy>=1.11
+pillow>=10.0
+tifffile>=2024.1
+imagecodecs>=2024.1        # lets tifffile read LZW/deflate GeoTIFFs
+pyproj>=3.6                # WGS84 -> British National Grid when osgb is missing
+
+# Recommended, installed separately because its installer needs a flag on some systems:
+#   pip install --use-pep517 osgb
+# osgb carries the Ordnance Survey OSTN15 grid, the exact WGS84 -> National Grid conversion.
+# Without it the tools use pyproj plus a fixed local correction (within 1 cm here).

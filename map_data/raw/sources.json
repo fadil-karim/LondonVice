@@ -1,0 +1,30 @@
+{
+  "osm": {
+    "file": "soho_osm.xml",
+    "title": "OpenStreetMap API 0.6 map call",
+    "url": "https://api.openstreetmap.org/api/0.6/map?bbox=-0.1425,51.5095,-0.128,51.517",
+    "licence": "ODbL 1.0",
+    "downloaded_utc": "2026-12-25T23:26:31Z",
+    "bytes": 11794333,
+    "sha256": "71578f08da814f6f345a0d3b1f627988186495466fb9bb2fe22e75faf79087cb"
+  },
+  "lidar_refusals": [
+    {
+      "model": "dsm",
+      "utc": "2026-12-25T23:28:07Z",
+      "http_status": 429
+    },
+    {
+      "model": "dsm",
+      "utc": "2026-12-25T23:34:40Z",
+      "http_status": 429,
+      "note": "time approximate"
+    },
+    {
+      "model": "dsm",
+      "utc": "2026-12-25T23:38:45Z",
+      "http_status": 429,
+      "note": "time approximate"
+    }
+  ]
+}

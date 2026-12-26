@@ -1,0 +1,52 @@
+**The car is ready for you to drive.** Version 1.0 is on `main`, and the Mac, Windows and Linux builds are attached above with a few screenshots.
+
+## Running it on the Mac
+
+1. On the Mac, download `LondonVice-mac.zip` from this conversation, unzip it and move `LondonVice.app` out of Downloads. The desktop is fine.
+2. Double-click it. macOS refuses the first time, because the app isn't registered with Apple.
+3. Open System Settings, go to Privacy & Security, scroll down and press **Open Anyway**. That is needed once.
+
+If the button doesn't show, or macOS calls the app damaged, the README has a one-line Terminal fix. On Windows, the blue "Windows protected your PC" box wants **More info**, then **Run anyway**. The builds aren't in the repository, so keep the zips.
+
+## What's in it
+
+You start on Oxford Street beside Oxford Circus in the Calder Warden, a retired police saloon with rear-wheel drive and about 1,700 kg to move. Around it is a square kilometre of real Soho: 1,830 buildings on the real street layout, with the real street names and no real shop names. Parked cars and vans of our own design line the kerbs, and a police cordon closes every road out. The screen stays nearly empty: a street-name plate as you turn into a street, and a street atlas in the corner.
+
+The controls are the ones you specified, on keyboard and controller, and all of them can be rebound from the pause menu. I added a few: **R** (D-pad down) puts the car back on the road, **T** (D-pad up) repairs it, and **Z** and **X** indicate.
+
+**F1**, or the Create button on the DualSense, opens the handling panel. It changes every number in the car's handling file while you drive and saves it, times 0 to 60, stopping and cornering, sets the hour and how wet the road is, and switches between rear and front drive. Rain is a switch in Settings.
+
+## What I need from you
+
+- **Drive it and tell me whether the car feels right.** Plain words are enough, or change numbers in the panel and tell me where you ended up.
+- **Run "Measure the frame rate" from the pause menu on the Mac and on the Windows laptop**, and paste me the result. It takes a minute and copies its report to the clipboard.
+- **Download the LiDAR.** The Environment Agency service refused the request three times for rate limiting, so building heights are still floor counts times 3.5 m and the ground is flat. Please download the 1 m composite DSM and DTM for tile TQ28SE from the Defra survey page and attach both zips here, or tell me to ask the service once more. TQ38SW as well would cover the easternmost 20 m.
+- **Answer the permission prompt waiting in this conversation**, "Scene Builder 3d Run Python". It is the Warden's modelled body being built in the hosted Blender tool. Each step asks for your approval and there are several more to come. Until it finishes, the car is made of simple shapes.
+
+## Checked, and not checked
+
+The handling meets all 30 of its targets. The car reaches 60 mph in 6.3 s, stops from 60 in 36.1 m dry and 53.0 m wet, and corners at 0.92 g dry and 0.63 g wet, against the brief's 6.5 s, 37 m, 52 m, 0.9 g and 0.65 g. The nose dips 2.1° under braking and the body rolls 3.0° in a corner. Under power the rear-drive car kicks its tail out to 23° and comes back, and the front-drive setting runs 7 m wide instead. A bent wheel pulls it to one side and leaves it driveable.
+
+An autopilot drove Oxford Circus to Cambridge Circus twice: 1.15 km by the main roads, and 2.28 km through the back streets by way of Golden Square, Soho Square and Old Compton Street. It arrived both times without falling through, getting stuck or touching anything. The ground has no holes in 12,465 probes, none of the 802 stretches of road is blocked, and the view from above lines up with OpenStreetMap. The Linux build runs from its zip.
+
+Not checked, because the machine I build on has no graphics card, speakers or controller, and is neither a Mac nor a Windows PC:
+
+- The Mac and Windows builds have never been started.
+- The frame rate is unmeasured.
+- Nobody has heard the sound. Its levels and loop joins were checked by numbers only.
+- The controller layout has never been pressed on a real DualSense.
+
+## Known gaps
+
+- Three of the 1,833 buildings are missing, because their outlines are incomplete in the map data.
+- Oxford Street beside Oxford Circus is closed to traffic in the map data, so it is paving, not tarmac. You can still drive on it, and you start there.
+- Night is a stand-in glow. There are no street lamps yet.
+- Beyond the cordon there is bare ground until the skyline ring is built.
+- The Windows program shows Godot's icon, not ours.
+- "LondonVice" is still the working title, to change before the game ships.
+
+## The prompt archive
+
+`prompt text/1/` holds your request and your go-ahead. Your interview answers came through question cards, so they are recorded as decisions in `GAME_BRIEF.md`, not word for word. The one typed answer that carried a personal hardware detail is left out on purpose, because the repository is public. `ai model.txt` gives the maker and family only: my instructions keep model names out of anything pushed to a repository, so the model is named below, outside the archived text.
+
+I've stopped here. The motorbike doesn't start until you say the car feels right.

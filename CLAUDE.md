@@ -1,0 +1,112 @@
+# LondonVice: notes for whoever works on this next
+
+An original PC game prototype: about one square kilometre of real Soho that can
+be driven, ridden and flown, for Mac, Windows and Linux. The owner's decisions
+are in `GAME_BRIEF.md`; read it before changing how anything looks or feels.
+`README.md` says how to run, test and build.
+
+## Rules that do not change
+
+- It is an original game: own title, characters, story, missions, look, sound
+  and music, with all code written from scratch.
+- Other games are references for feel only. Never copy their vehicles, names,
+  maps, missions, HUD, sounds or art, and never use leaked or extracted game
+  files, handling data included. If an idea lands too close to an existing game,
+  say so and suggest something new.
+- Real street names and building shapes, invented brands. Shops, vehicles,
+  badges, adverts and transport signs are made up. The map build strips shop
+  and venue names; keep it that way.
+- Google Maps, Street View and Google 3D tiles are never a source.
+- Any third-party asset needs a licence that allows commercial use, and a row in
+  `CREDITS.md` before it is used.
+- The repository is public. Nothing personal goes into it: no serial numbers,
+  email addresses, machine names or home-folder paths.
+
+## Order of work
+
+1. Map. 2. Car. 3. Motorbike. 4. Skyline ring, then helicopter. 5. The Run, then
+light traffic. Stop after each vehicle and let the owner try it. Do not start
+the next vehicle until they say the last one feels right. On-foot play, combat
+and story missions wait for later.
+
+## How it is built
+
+- Godot 4.8, typed GDScript, Forward+, Jolt physics at 120 Hz with physics
+  interpolation. Check the 4.8 documentation rather than relying on memory.
+- Vehicles are our own physics on `RigidBody3D`; Godot's `VehicleBody3D` is not
+  used.
+- Scripts are loaded with `const Name := preload("res://...")`. There is no
+  `class_name` anywhere, so several Godot processes can work on the project at
+  once without fighting over the class cache.
+- One input layer (`src/core/inputs.gd`) serves every vehicle, and every control
+  can be rebound.
+- Handling numbers live in one JSON file per vehicle under `handling/`, described
+  by a schema (`src/vehicles/car_schema.gd`) that also feeds the in-game panel.
+- All sound is generated in code (`src/audio/sound_bank.gd`). No recordings.
+- Vehicle shapes are built in code (`src/vehicles/body_kit.gd`) until modelled
+  ones replace them; models are our own designs.
+
+### The world frame
+
+X is east, Y is up, Z is south (north is -Z), in metres, with the origin at
+British National Grid (529490, 180980). A compass heading is degrees clockwise
+from north; a transform facing that way is `Basis(Vector3.UP, -deg_to_rad(heading))`.
+Physics layers: 1 world, 2 props, 3 vehicles, 4 triggers. Static colliders carry
+`set_meta("surface", ...)`, which the tyres read for grip.
+
+### Map data
+
+`map_data/` is third-party data under its own licences and stays apart from the
+code: downloads in `raw/`, what the game loads in `built/`. `tools/map/build_map.sh`
+rebuilds it; `map_data/README.md` has the detail. Building heights are estimates
+until the Environment Agency LiDAR tiles are added (the service refused the
+request); Centre Point should come out at about 117 m either way.
+
+## Checking work
+
+The handling cannot be felt from a terminal, so it is measured. After any change
+to handling, physics or the map, run all of these (commands in `README.md`):
+
+- `tests/run_tests.tscn`: every handling target in `tests/handling_targets.json`.
+  Once the motorbike and helicopter exist they are tested in the same run, so
+  tuning one cannot quietly break another.
+- `tests/drive_route.tscn`, main roads and back streets: Oxford Circus to
+  Cambridge Circus with no fall-through, no snag and no knock.
+- `tests/probe_world.tscn`: parked vehicles settled, cordon in place.
+- `tests/shots.tscn`: screenshots from street level and above. Look at them, and
+  compare the top-down atlas with OpenStreetMap.
+
+Frame rate cannot be measured on a machine without a graphics card. The game has
+its own test (pause menu, *Measure the frame rate*) for the owner's machines.
+
+## Commits and releases
+
+- Author is `Fid <fid_kk@proton.me>`; set it before the first commit in any
+  fresh checkout.
+- Commit messages are an imperative first line and a short prose body. No model
+  names, AI attribution trailers, session links or tooling identifiers in
+  commits, release text, code or any file in the repository.
+- Work happens on the assigned working branch. Every push to `main` is a release:
+  fast-forward `main` onto finished, verified work, then give the owner the
+  release-tag text. Never push tags or create GitHub releases; the owner does
+  that by hand.
+- Versions count up as `v1.0`, `v1.1` ... `v1.9`, `v1.10`. In the same push, add
+  the line to the ledger below and set `config/version` in `project.godot` to the
+  new number, so a build can say which release it is.
+
+### The prompt archive
+
+`prompt text/` holds the records for the version currently in service - nothing
+else. Shipping version N replaces the folder's contents wholesale, in the same
+push that releases the version: remove the previous version's folder(s) and add
+`prompt text/N/` containing `input.txt` (the prompt, byte for byte),
+`output.txt` (the reply that shipped it, byte for byte), `ai model.txt` (three
+lines: maker, model family, model, as the owner directs) and every input image
+and file the owner provided, each under its own name. The files are
+owner-supplied records: never edit, reformat, trim or regenerate them.
+
+### Release ledger
+
+| Version | Date | Prompt | Title |
+| --- | --- | --- | --- |
+| v1.0 | 2026-12-26 | 1 | Soho on four wheels, ready to drive |

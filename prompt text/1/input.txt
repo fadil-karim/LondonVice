@@ -118,3 +118,5 @@ Run the game yourself and look at screenshots from street level and from above. 
 - It runs from a Windows .exe as well as the editor.
 
 Use my git-identity, git-release-workflow and git-ai-instruction-prompt skills for commits and releases.
+
+Yes, begin

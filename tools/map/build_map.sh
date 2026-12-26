@@ -22,6 +22,10 @@ if [ -z "$GODOT" ]; then
 fi
 export GODOT
 
+# The cache is not versioned, so a fresh checkout has none: make it, and keep the editor out of it.
+mkdir -p map_data/cache
+touch map_data/cache/.gdignore
+
 python3 tools/map/fetch.py --retries 0 --pause 5
 python3 tools/map/crop_lidar.py
 python3 tools/map/build.py

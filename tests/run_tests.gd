@@ -6,7 +6,7 @@ extends Node
 ## Add `-- car` to run one vehicle. Exits 0 when every target is met, 1 otherwise, and
 ## writes the numbers to res://out/handling_report.json.
 
-const Track := preload("res://tests/test_track.gd")
+const Track := preload("res://src/world/test_track.gd")
 const SUITES: Array = [
 	preload("res://tests/car_suite.gd"),
 ]

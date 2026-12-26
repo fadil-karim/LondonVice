@@ -6,7 +6,7 @@ extends Node
 ##   godot --headless --fixed-fps 120 res://tests/trace_corner.tscn -- lift|brake|power
 
 const Car := preload("res://src/vehicles/car.gd")
-const Track := preload("res://tests/test_track.gd")
+const Track := preload("res://src/world/test_track.gd")
 var car: RigidBody3D
 
 func _ready() -> void:

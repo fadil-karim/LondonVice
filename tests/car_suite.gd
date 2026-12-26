@@ -114,6 +114,7 @@ func _acceleration() -> void:
 	var t60: float = -1.0
 	var t100: float = -1.0
 	var wander: float = 0.0
+	var squat: float = 0.0
 	var shifts: int = 0
 	var last_gear: int = car.gear
 	var down_shifts: int = 0
@@ -135,12 +136,21 @@ func _acceleration() -> void:
 				down_shifts += 1
 			last_gear = car.gear
 		wander = maxf(wander, absf(car.global_position.x))
+		if t < 2.0:
+			squat = maxf(squat, _nose_up_deg())
+	results["launch_squat_deg"] = squat
 	results["zero_to_thirty_s"] = t30
 	results["zero_to_sixty_s"] = t60
 	results["zero_to_100kmh_s"] = t100
 	results["launch_wander_m"] = wander
 	results["launch_down_shifts"] = float(down_shifts)
 	results["speed_at_12s_mph"] = car.forward_speed * MPH
+
+
+## How far the nose points above level, in degrees. Negative is nose down.
+func _nose_up_deg() -> float:
+	var fwd: Vector3 = -car.global_transform.basis.z
+	return rad_to_deg(asin(clampf(fwd.y, -1.0, 1.0)))
 
 
 ## Distance to stop from 60 mph with the pedal flat.
@@ -151,7 +161,9 @@ func _stopping(wet: float) -> float:
 		_hold_heading(0.0, 0.0)
 		await _tick()
 	var start: Vector3 = car.global_position
+	var level: float = _nose_up_deg()
 	var worst_yaw: float = 0.0
+	var worst_dive: float = 0.0
 	var guard: int = 0
 	while car.forward_speed > 0.15 and guard < 120 * 20:
 		car.controls.brake = 1.0
@@ -161,10 +173,13 @@ func _stopping(wet: float) -> float:
 		guard += 1
 		var fwd: Vector3 = -car.global_transform.basis.z
 		worst_yaw = maxf(worst_yaw, absf(rad_to_deg(atan2(fwd.x, -fwd.z))))
+		# Only while it is still braking hard: the rock back as it stops is not dive.
+		if car.forward_speed > 3.0:
+			worst_dive = maxf(worst_dive, level - _nose_up_deg())
 	var distance: float = (car.global_position - start).length()
 	var key: String = "stop_wet" if wet > 0.5 else "stop_dry"
 	results[key + "_yaw_deg"] = worst_yaw
-	results[key + "_dive_deg"] = 0.0
+	results[key + "_dive_deg"] = worst_dive
 	car.controls.brake = 0.0
 	return distance
 

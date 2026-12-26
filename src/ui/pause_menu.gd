@@ -1,0 +1,365 @@
+extends CanvasLayer
+## The pause menu: carry on, change the controls, change the settings, read the credits.
+##
+## It works with a mouse, with the keyboard, and with a controller (D-pad or stick to
+## move, the bottom face button to choose, the right-hand one to go back).
+
+const Kit := preload("res://src/ui/ui_kit.gd")
+const Credits := preload("res://src/ui/credits_text.gd")
+
+signal opened
+signal closed
+## The player asked to see the list of controls again.
+signal hints_requested
+## The player asked to go back to where the game starts.
+signal restart_requested
+## The player asked for the frame-rate test.
+signal benchmark_requested
+
+const PAGE_MENU := "menu"
+const PAGE_CONTROLS := "controls"
+const PAGE_SETTINGS := "settings"
+const PAGE_CREDITS := "credits"
+const PANEL_WIDTH := 860.0
+const SCALES: Array = [[0.0, "Automatic (about 1080 lines)"], [0.5, "50%"], [0.67, "67%"], [0.75, "75%"], [0.85, "85%"], [1.0, "100% (sharpest)"]]
+
+var _root: Control = null
+var _title: Label = null
+var _body: VBoxContainer = null
+var _note: Label = null
+var _page: String = PAGE_MENU
+var _bind_buttons: Dictionary = {}
+var _capture_action: StringName = &""
+var _capture_slot: StringName = &""
+var _capture_time: float = 0.0
+
+
+func _ready() -> void:
+	layer = 30
+	process_mode = Node.PROCESS_MODE_ALWAYS
+	visible = false
+	_build()
+	Inputs.bindings_changed.connect(_refresh_bindings)
+	Inputs.device_changed.connect(func(_device: StringName, _style: StringName) -> void: _refresh_bindings())
+
+
+func is_open() -> bool:
+	return visible
+
+
+func open() -> void:
+	if visible:
+		return
+	visible = true
+	get_tree().paused = true
+	_show(PAGE_MENU)
+	opened.emit()
+
+
+func close() -> void:
+	if not visible:
+		return
+	_capture_action = &""
+	visible = false
+	get_tree().paused = false
+	closed.emit()
+
+
+func _input(event: InputEvent) -> void:
+	if not visible:
+		if event.is_action_pressed(&"pause") and not event.is_echo():
+			open()
+			get_viewport().set_input_as_handled()
+		return
+	if _capture_action != &"":
+		_capture(event)
+		return
+	if (event.is_action_pressed(&"pause") or event.is_action_pressed(&"ui_cancel")) and not event.is_echo():
+		get_viewport().set_input_as_handled()
+		if _page == PAGE_MENU:
+			close()
+		else:
+			_show(PAGE_MENU)
+
+
+func _process(delta: float) -> void:
+	if _capture_action == &"":
+		return
+	_capture_time += delta
+	if _capture_time > 6.0:
+		_end_capture("Nothing pressed. Left as it was.")
+
+
+# --- Rebinding ---------------------------------------------------------------------------
+
+func _start_capture(action: StringName, slot: StringName) -> void:
+	_capture_action = action
+	_capture_slot = slot
+	_capture_time = 0.0
+	var button: Button = _bind_buttons[[action, slot]]
+	button.text = "Press a key or mouse button" if slot == Inputs.DEVICE_KEYS else "Press a button or move a stick"
+	_note.text = "Changing: %s. Escape leaves it as it was." % Inputs.label_of(action)
+
+
+func _capture(event: InputEvent) -> void:
+	# Nothing else on screen should react while a key is being chosen.
+	if event is InputEventKey or event is InputEventJoypadButton or event is InputEventMouseButton or event is InputEventJoypadMotion:
+		get_viewport().set_input_as_handled()
+	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
+		_end_capture("Left as it was.")
+		return
+	# Ignore the press that started this, and a stick still coming back to rest.
+	if _capture_time < 0.3:
+		return
+	var binding: Dictionary = Inputs.binding_from_event(event, _capture_slot)
+	if binding.is_empty():
+		return
+	var action: StringName = _capture_action
+	var displaced: StringName = Inputs.rebind(action, _capture_slot, binding)
+	var message: String = "%s is now %s." % [Inputs.label_of(action), Inputs.binding_text(action, _capture_slot)]
+	if displaced != &"":
+		message += " %s used that and now has nothing: set it again if you need it." % Inputs.label_of(displaced)
+	_end_capture(message)
+
+
+func _end_capture(message: String) -> void:
+	_capture_action = &""
+	_note.text = message
+	_refresh_bindings()
+
+
+func _refresh_bindings() -> void:
+	for key: Array in _bind_buttons.keys():
+		var button: Button = _bind_buttons[key]
+		if is_instance_valid(button) and not (key[0] == _capture_action and key[1] == _capture_slot):
+			button.text = Inputs.binding_text(key[0], key[1])
+
+
+# --- Pages -------------------------------------------------------------------------------
+
+func _show(page: String) -> void:
+	_page = page
+	_capture_action = &""
+	_bind_buttons.clear()
+	for child: Node in _body.get_children():
+		_body.remove_child(child)
+		child.queue_free()
+	_note.text = ""
+	var first: Control = null
+	match page:
+		PAGE_MENU:
+			_title.text = "Paused"
+			first = _menu_page()
+		PAGE_CONTROLS:
+			_title.text = "Controls"
+			first = _controls_page()
+		PAGE_SETTINGS:
+			_title.text = "Settings"
+			first = _settings_page()
+		PAGE_CREDITS:
+			_title.text = "Credits"
+			first = _credits_page()
+	if first != null:
+		first.grab_focus.call_deferred()
+
+
+func _menu_page() -> Control:
+	var resume: Button = _wide_button("Carry on", close)
+	_wide_button("Controls", _show.bind(PAGE_CONTROLS))
+	_wide_button("Settings", _show.bind(PAGE_SETTINGS))
+	_wide_button("Show the controls on screen again", func() -> void:
+		close()
+		hints_requested.emit())
+	_wide_button("Back to the start", func() -> void:
+		close()
+		restart_requested.emit())
+	_wide_button("Measure the frame rate (takes a minute)", func() -> void:
+		close()
+		benchmark_requested.emit())
+	_wide_button("Credits and licences", _show.bind(PAGE_CREDITS))
+	_wide_button("Quit to desktop", func() -> void: get_tree().quit())
+	_note.text = "Version %s.  Handling panel: %s while driving." % [str(ProjectSettings.get_setting("application/config/version", "")), Inputs.prompt(&"debug_panel")]
+	return resume
+
+
+func _controls_page() -> Control:
+	var back: Button = _wide_button("Back", _show.bind(PAGE_MENU))
+	var scroll: ScrollContainer = ScrollContainer.new()
+	scroll.custom_minimum_size = Vector2(0.0, 560.0)
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	_body.add_child(scroll)
+	var list: VBoxContainer = VBoxContainer.new()
+	list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	list.add_theme_constant_override(&"separation", 4)
+	scroll.add_child(list)
+	for group: String in Inputs.groups():
+		var head: HBoxContainer = HBoxContainer.new()
+		var group_label: Label = Kit.label(group, Kit.SIZE_BODY, Kit.ACCENT.lightened(0.25))
+		group_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		head.add_child(group_label)
+		for column: String in ["Keyboard and mouse", "Controller"]:
+			var column_label: Label = Kit.label(column, Kit.SIZE_SMALL, Kit.TEXT_DIM)
+			column_label.custom_minimum_size = Vector2(250.0, 0.0)
+			column_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			head.add_child(column_label)
+		var gap: Control = Control.new()
+		gap.custom_minimum_size = Vector2(0.0, 8.0)
+		list.add_child(gap)
+		list.add_child(head)
+		for action: Dictionary in Inputs.actions_in(group):
+			var row: HBoxContainer = HBoxContainer.new()
+			var name_label: Label = Kit.label(str(action["label"]), Kit.SIZE_BODY)
+			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			row.add_child(name_label)
+			var id: StringName = action["id"]
+			for slot: StringName in [Inputs.DEVICE_KEYS, Inputs.DEVICE_PAD]:
+				var button: Button = Kit.button(Inputs.binding_text(id, slot))
+				button.custom_minimum_size = Vector2(250.0, 0.0)
+				button.clip_text = true
+				# Looking around with the mouse is not a key and cannot be given one here.
+				if slot == Inputs.DEVICE_KEYS and String(id).begins_with("look_") and id != &"look_behind":
+					button.disabled = true
+					button.focus_mode = Control.FOCUS_NONE
+				else:
+					button.pressed.connect(_start_capture.bind(id, slot))
+				_bind_buttons[[id, slot]] = button
+				row.add_child(button)
+			list.add_child(row)
+	_wide_button("Put every control back to how it started", func() -> void:
+		Inputs.reset_to_defaults()
+		_note.text = "All controls are back to how they started.")
+	return back
+
+
+func _settings_page() -> Control:
+	var back: Button = _wide_button("Back", _show.bind(PAGE_MENU))
+	_toggle("Fullscreen", "fullscreen")
+	_toggle("Match the screen's refresh (V-sync)", "vsync")
+	_choice("Detail", ["Low", "Medium", "High"], int(Game.settings["detail"]), func(index: int) -> void: Game.set_setting("detail", index))
+	var scale_names: Array = []
+	var scale_index: int = 0
+	for i: int in SCALES.size():
+		scale_names.append(SCALES[i][1])
+		if is_equal_approx(float(SCALES[i][0]), float(Game.settings["render_scale"])):
+			scale_index = i
+	_choice("Sharpness of the 3D view", scale_names, scale_index, func(index: int) -> void: Game.set_setting("render_scale", float(SCALES[index][0])))
+	_slider("Volume", 0.0, 1.0, 0.05, float(Game.settings["volume"]), func(value: float) -> void: Game.set_setting("volume", value))
+	_slider("Mouse look speed", 0.3, 3.0, 0.1, float(Game.settings["mouse_sensitivity"]), func(value: float) -> void: Game.set_setting("mouse_sensitivity", value))
+	_toggle("Flip looking up and down", "invert_look")
+	_toggle("Show speed", "show_speed")
+	_toggle("Show frames per second", "show_fps")
+	var rain: Button = _check("Rain", Game.raining)
+	rain.toggled.connect(func(on: bool) -> void: Game.raining = on)
+	_note.text = "Lower the detail or the sharpness if the game does not run smoothly."
+	return back
+
+
+func _credits_page() -> Control:
+	var back: Button = _wide_button("Back", _show.bind(PAGE_MENU))
+	var text: RichTextLabel = RichTextLabel.new()
+	text.custom_minimum_size = Vector2(0.0, 600.0)
+	text.bbcode_enabled = false
+	text.focus_mode = Control.FOCUS_ALL
+	text.add_theme_font_size_override(&"normal_font_size", Kit.SIZE_SMALL)
+	text.add_theme_color_override(&"default_color", Kit.TEXT)
+	text.text = Credits.full_text()
+	_body.add_child(text)
+	return back
+
+
+# --- Parts -------------------------------------------------------------------------------
+
+func _wide_button(text: String, action: Callable) -> Button:
+	var button: Button = Kit.button(text)
+	button.pressed.connect(action)
+	_body.add_child(button)
+	return button
+
+
+func _row(text: String) -> HBoxContainer:
+	var row: HBoxContainer = HBoxContainer.new()
+	var label: Label = Kit.label(text, Kit.SIZE_BODY)
+	label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(label)
+	_body.add_child(row)
+	return row
+
+
+## An on/off switch that says which it is, and works with a controller.
+func _check(text: String, on: bool) -> Button:
+	var row: HBoxContainer = _row(text)
+	var check: Button = Kit.button("On" if on else "Off")
+	check.toggle_mode = true
+	check.button_pressed = on
+	check.custom_minimum_size = Vector2(120.0, 0.0)
+	check.toggled.connect(func(now_on: bool) -> void: check.text = "On" if now_on else "Off")
+	row.add_child(check)
+	return check
+
+
+func _toggle(text: String, key: String) -> void:
+	var check: Button = _check(text, bool(Game.settings[key]))
+	check.toggled.connect(func(on: bool) -> void: Game.set_setting(key, on))
+
+
+func _choice(text: String, names: Array, selected: int, on_pick: Callable) -> void:
+	var row: HBoxContainer = _row(text)
+	var option: OptionButton = OptionButton.new()
+	for item: String in names:
+		option.add_item(item)
+	option.selected = selected
+	option.custom_minimum_size = Vector2(320.0, 0.0)
+	option.item_selected.connect(on_pick)
+	row.add_child(option)
+
+
+func _slider(text: String, lo: float, hi: float, step: float, value: float, on_change: Callable) -> void:
+	var row: HBoxContainer = _row(text)
+	var slider: HSlider = HSlider.new()
+	slider.min_value = lo
+	slider.max_value = hi
+	slider.step = step
+	slider.value = value
+	slider.custom_minimum_size = Vector2(320.0, 24.0)
+	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	slider.value_changed.connect(on_change)
+	row.add_child(slider)
+
+
+func _build() -> void:
+	_root = Control.new()
+	_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	add_child(_root)
+	var dim: ColorRect = ColorRect.new()
+	dim.color = Color(0.02, 0.03, 0.04, 0.62)
+	dim.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(dim)
+	var centre: CenterContainer = CenterContainer.new()
+	centre.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_root.add_child(centre)
+	var panel: PanelContainer = PanelContainer.new()
+	panel.add_theme_stylebox_override(&"panel", Kit.flat(Kit.SLATE, 8, 26))
+	panel.custom_minimum_size = Vector2(PANEL_WIDTH, 0.0)
+	centre.add_child(panel)
+	var column: VBoxContainer = VBoxContainer.new()
+	column.add_theme_constant_override(&"separation", 12)
+	panel.add_child(column)
+	var head: HBoxContainer = HBoxContainer.new()
+	column.add_child(head)
+	var bar: ColorRect = ColorRect.new()
+	bar.color = Kit.ACCENT
+	bar.custom_minimum_size = Vector2(7.0, 34.0)
+	head.add_child(bar)
+	var spacer: Control = Control.new()
+	spacer.custom_minimum_size = Vector2(8.0, 0.0)
+	head.add_child(spacer)
+	_title = Kit.label("Paused", Kit.SIZE_PLATE)
+	head.add_child(_title)
+	_body = VBoxContainer.new()
+	_body.add_theme_constant_override(&"separation", 8)
+	column.add_child(_body)
+	_note = Kit.label("", Kit.SIZE_SMALL, Kit.TEXT_DIM)
+	_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_note.custom_minimum_size = Vector2(PANEL_WIDTH - 60.0, 0.0)
+	column.add_child(_note)

@@ -12,7 +12,7 @@ The plan and the decisions behind it are in [GAME_BRIEF.md](GAME_BRIEF.md).
 | Step | What | State |
 | --- | --- | --- |
 | 1 | The Soho map, from OpenStreetMap | done, with estimated building heights |
-| 2 | The car | **done, waiting to be driven** |
+| 2 | The car, a Calder Warden modelled in Blender | **done, waiting to be driven** |
 | 3 | The motorbike | not started |
 | 4 | The skyline ring, then the helicopter | not started |
 | 5 | The Run, then light traffic | not started |
@@ -92,11 +92,33 @@ godot --headless --path . --fixed-fps 120 res://tests/drive_route.tscn    # Oxfo
 godot --headless --path . --fixed-fps 120 res://tests/drive_route.tscn -- via=golden_square,soho_square,old_compton_street label=backstreets
 godot --headless --path . --fixed-fps 120 res://tests/probe_world.tscn    # parked vehicles and the cordon
 godot --headless --path . res://tests/check_sound.tscn                    # levels and loop joins of every sound
+godot --headless --path . res://tests/check_model.tscn                    # the car model against the physics
 godot --path . res://tests/shots.tscn -- plan=soho --windowed             # screenshots into out/shots/
 ```
 
 Run all of them after any change to handling or the map. Targets live in
-`tests/handling_targets.json`.
+`tests/handling_targets.json`. In a fresh copy, run `godot --headless --path . --import`
+once first so the car model is brought into the project. Other screenshot plans
+are `car` and `lamps` (add `--track` for the proving ground), `places`, `cordon`,
+`wet`, `panel` and `menu`.
+
+### The car model
+
+The player's car is our own design, built by a script rather than by hand, so
+it can be rebuilt and changed from the numbers in it. It needs Blender 5.2,
+either the program or its Python module (`pip install bpy==5.2.5 numpy` on
+Python 3.13):
+
+```
+python tools/blender/warden.py -- --glb assets/vehicles/warden/warden.glb --blend assets/vehicles/warden/source/warden.blend
+python tools/blender/render_checks.py warden out/vehicles front34 chase side top
+```
+
+The first writes the model the game loads and a Blender file to open and look
+at; the second renders check pictures on the processor, no graphics card
+needed. Then run `check_model` above: it measures the model against the
+handling file, so the wheels sit where the physics has them and the arches
+clear the tyres at full lock.
 
 ### Making builds
 
@@ -116,7 +138,8 @@ godot --headless --path . --export-release "Linux"   builds/linux/LondonVice.x86
 | `src/` | The game: `core` (start-up, input, settings), `vehicles`, `world`, `camera`, `ui`, `audio`, `dev` (autopilot and frame-rate test) |
 | `handling/` | One file of handling numbers per vehicle |
 | `map_data/` | The map: downloads in `raw/`, what the game loads in `built/`. Third-party data, kept apart from the code. See [map_data/README.md](map_data/README.md) |
-| `tools/` | The scripts that build the map |
+| `assets/` | Vehicle models, each made by a script in `tools/blender/` |
+| `tools/` | The scripts that build the map (`map/`) and the vehicle models (`blender/`) |
 | `tests/` | Handling, route and world checks, and the screenshot plans |
 | `prompt text/` | The request and reply behind the version in service |
 

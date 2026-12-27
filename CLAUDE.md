@@ -43,8 +43,18 @@ and story missions wait for later.
 - Handling numbers live in one JSON file per vehicle under `handling/`, described
   by a schema (`src/vehicles/car_schema.gd`) that also feeds the in-game panel.
 - All sound is generated in code (`src/audio/sound_bank.gd`). No recordings.
-- Vehicle shapes are built in code (`src/vehicles/body_kit.gd`) until modelled
-  ones replace them; models are our own designs.
+- Vehicle models are our own designs, and each is built by a script, not by
+  hand: `tools/blender/warden.py` makes the player's car (Blender 5.2, which
+  installs as `pip install bpy==5.2.5` on Python 3.13) and writes it to
+  `assets/vehicles/warden/`. `src/vehicles/model_kit.gd` loads a model by its
+  node and material names and draws it with the same paint shader as every
+  other vehicle. Godot's importer reads the end of a node's name as a hint
+  (`_wheel`, `_col`, `_rigid`, `_vehicle`, `_noimp` and others), so name parts
+  with that in mind: the steering wheel is called `steering` for that reason.
+  A Blender file remembers the home folder of whoever saved it; the script
+  blanks that before saving, and it must keep doing so.
+- Parked and cordon vehicles are still simple shapes built in code
+  (`src/vehicles/body_kit.gd`) until modelled ones replace them.
 
 ### The world frame
 
@@ -73,8 +83,14 @@ to handling, physics or the map, run all of these (commands in `README.md`):
 - `tests/drive_route.tscn`, main roads and back streets: Oxford Circus to
   Cambridge Circus with no fall-through, no snag and no knock.
 - `tests/probe_world.tscn`: parked vehicles settled, cordon in place.
+- `tests/check_model.tscn`: the car model against the handling file. Wheels
+  where the physics has them, lamps on both sides, arches that clear the tyres.
+  Run it after changing the model, the wheel size, wheelbase, track,
+  suspension travel or steering lock.
+- `tests/check_sound.tscn`: after any change to the sound.
 - `tests/shots.tscn`: screenshots from street level and above. Look at them, and
-  compare the top-down atlas with OpenStreetMap.
+  compare the top-down atlas with OpenStreetMap. Plans `car` and `lamps` show
+  the car and every lamp close up.
 
 Frame rate cannot be measured on a machine without a graphics card. The game has
 its own test (pause menu, *Measure the frame rate*) for the owner's machines.
@@ -110,3 +126,4 @@ owner-supplied records: never edit, reformat, trim or regenerate them.
 | Version | Date | Prompt | Title |
 | --- | --- | --- | --- |
 | v1.0 | 2026-12-26 | 1 | Soho on four wheels, ready to drive |
+| v1.1 | 2026-12-27 | 1 | The Warden gets a body of its own |

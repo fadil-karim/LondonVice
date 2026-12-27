@@ -14,6 +14,9 @@ __pycache__/
 *.pyc
 .venv/
 
+# Blender's backup copies
+*.blend1
+
 # Large downloads kept outside version control (see map_data/README.md)
 map_data/cache/
 

@@ -7,6 +7,8 @@ extends Node
 ## control inputs and camera moves; see `_run`.
 
 const MAIN := preload("res://scenes/main.tscn")
+## Frames drawn before each picture, enough for the sky's light to settle after a change of hour.
+const DRAWN_FRAMES := 12
 
 var main: Node = null
 var car: RigidBody3D = null
@@ -49,6 +51,47 @@ func _run() -> void:
 			_look(3.14, 0.02)
 			await _wait(0.3)
 			await _shot("car_front")
+		"lamps":
+			# Every lamp in turn, to see that each lights the right faces on the right side.
+			await _wait(1.0)
+			await _shot("lamps_held_at_rest")
+			_controls(1.0, 0.0, 0.0)
+			await _wait(2.5)
+			_controls(0.0, 0.0, 0.0)
+			await _wait(0.4)
+			await _shot("lamps_coasting")
+			await _indicate(-1)
+			await _shot("lamps_left_rear")
+			_look(2.5, 0.12)
+			await _wait(0.3)
+			await _indicate(-1)
+			await _shot("lamps_left_front")
+			await _indicate(1)
+			await _shot("lamps_right_front")
+			_look(0.0, 0.0)
+			await _wait(0.3)
+			await _indicate(1)
+			await _shot("lamps_right_rear")
+			car.set(&"indicator", 0)
+			_controls(0.0, 1.0, 0.0)
+			await _wait(0.25)
+			await _shot("lamps_braking")
+			await _wait(3.5)
+			await _shot("lamps_reversing")
+			Game.hour = 21.5
+			car.call(&"toggle_headlights")
+			_controls(1.0, 0.0, 0.0)
+			await _wait(3.5)
+			_controls(0.0, 0.0, 0.0)
+			await _wait(0.4)
+			await _shot("lamps_night_tail")
+			_controls(0.0, 0.6, 0.0)
+			await _wait(0.25)
+			await _shot("lamps_night_braking")
+			_controls(0.0, 0.0, 0.0)
+			_look(2.5, 0.12)
+			await _wait(0.4)
+			await _shot("lamps_night_front")
 		"drive":
 			await _wait(0.5)
 			_controls(1.0, 0.0, 0.0)
@@ -162,6 +205,14 @@ func _controls(throttle: float, brake: float, steer: float) -> void:
 	controls.set(&"steer", steer)
 
 
+## Starts an indicator's blink afresh (-1 left, +1 right) so the next picture catches it lit.
+func _indicate(direction: int) -> void:
+	car.set(&"indicator", 0)
+	await _wait(0.05)
+	car.set(&"indicator", direction)
+	await _wait(0.1)
+
+
 func _look(yaw: float, pitch: float) -> void:
 	camera.set(&"_mouse_yaw", yaw)
 	camera.set(&"_mouse_pitch", pitch)
@@ -184,10 +235,17 @@ func _above(at: Vector3, height: float, pitch: float) -> void:
 	await _wait(0.4)
 
 
+## Drawing is switched off for all but the last frames of a wait: on a machine with no
+## graphics card nearly all of a run goes on frames nobody keeps. It relies on --fixed-fps,
+## and must go if the game ever gets particles that only move on drawn frames.
 func _wait(seconds: float) -> void:
 	var frames: int = int(ceil(seconds * 60.0))
+	RenderingServer.render_loop_enabled = frames <= DRAWN_FRAMES
 	for i: int in frames:
+		if i == frames - DRAWN_FRAMES:
+			RenderingServer.render_loop_enabled = true
 		await get_tree().process_frame
+	RenderingServer.render_loop_enabled = true
 
 
 func _shot(shot_name: String) -> void:

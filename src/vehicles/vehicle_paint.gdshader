@@ -49,7 +49,7 @@ void fragment() {
 		glow = vec3(1.0, 0.97, 0.90) * lamps.x * 3.0;
 	} else if (kind == 8) {
 		rough = 0.2;
-		glow = vec3(1.0, 0.010, 0.004) * lamps.y * 0.8;
+		glow = vec3(1.0, 0.004, 0.0) * lamps.y * 0.6;
 	} else if (kind == 6) {
 		rough = 0.2;
 		glow = vec3(1.0, 0.36, 0.01) * lamps.z * 2.0;
@@ -69,6 +69,9 @@ void fragment() {
 	ROUGHNESS = rough;
 	METALLIC = metal;
 	SPECULAR = spec;
-	// street lamps are not modelled yet: after dark the bodywork gets an even warm wash
-	EMISSION = glow + base * vec3(1.0, 0.76, 0.50) * night * 0.30;
+	// Street lamps are not modelled yet: after dark the bodywork gets a warm wash from
+	// above, strongest on the faces that look at the sky, so its shape still reads.
+	vec3 up = (VIEW_MATRIX * vec4(0.0, 1.0, 0.0, 0.0)).xyz;
+	float from_above = clamp(dot(normalize(NORMAL), up) * 0.6 + 0.4, 0.0, 1.0);
+	EMISSION = glow + base * vec3(1.0, 0.76, 0.50) * night * 0.34 * from_above;
 }

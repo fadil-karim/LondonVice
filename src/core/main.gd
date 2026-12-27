@@ -21,6 +21,9 @@ const CarAudio := preload("res://src/audio/car_audio.gd")
 const Ambience := preload("res://src/audio/ambience.gd")
 const Benchmark := preload("res://src/dev/benchmark.gd")
 
+## The player's car, modelled in Blender by tools/blender/warden.py.
+const WARDEN_MODEL := "res://assets/vehicles/warden/warden.glb"
+
 var world: Node3D = null
 var car: RigidBody3D = null
 var camera: Camera3D = null
@@ -44,7 +47,9 @@ func _ready() -> void:
 	var visual: Node3D = CarVisual.new()
 	visual.name = "Visual"
 	car.add_child(visual)
-	visual.call(&"build", "saloon", Color(0.16, 0.19, 0.23), {"ghost": true})
+	if not visual.call(&"build_model", WARDEN_MODEL):
+		# no model in this copy of the project: the code-built stand-in drives just the same
+		visual.call(&"build", "saloon", Color(0.16, 0.19, 0.23), {"ghost": true})
 	car.call(&"set_visual", visual)
 	car.call(&"place", world.call(&"spawn_transform"))
 

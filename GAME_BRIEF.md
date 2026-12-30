@@ -16,11 +16,12 @@ A crime game in present-day London at true scale, built from open map data. You 
 - **Damage:** builds up over a run (pull to one side, brake fade, a twitchier helicopter). Nothing stops dead; one button repairs.
 - **The Run:** Oxford Circus to Cambridge Circus, any route, any vehicle, against the clock and your own ghost.
 - **Screen and sound:** low chase camera, atlas corner map, street-name plates, helicopter strip. Engine, tyre and rotor sound generated in code; no music.
-- **Build:** Godot 4.8, typed GDScript, Jolt, our own physics on RigidBody3D, one handling file per vehicle, a live debug panel, controls as specified. Order: map, car, bike, skyline and helicopter, The Run, light traffic, stopping for your verdict after each vehicle.
+- **On foot (added 30 December 2026):** you can get out of the car, walk, jog, sprint and jump, and get back in. Three test weapons to try at a firing range, our own designs with invented names: the Arlberg P9, a 9 mm service pistol; the Volkhov 762, a 7.62 mm assault rifle; the Corvara S12, a 12-bore semi-automatic shotgun. Bullets fly and drop, leave marks and knock steel plates down. The body is our own model, posed in code rather than from animation files.
+- **Build:** Godot 4.8, typed GDScript, Jolt, our own physics on RigidBody3D, one handling file per vehicle, a live debug panel, controls as specified. Order: map, car, bike, skyline and helicopter, The Run, light traffic, stopping for your verdict after each vehicle. On foot and the test weapons came in early, at your request, while the car waits for its verdict; the bike still does not start until the car feels right.
 
 ## Waits for later
 
-On-foot play, combat, story, police and the heat system, pedestrians, the river core and boats, interiors, voice, music, crumpling damage, the lead's name and backstory, a signed Mac build, the real title.
+Anyone to fight: enemies, cover, hand-to-hand, being hurt. Story, police and the heat system, pedestrians, the river core and boats, interiors, voice, music, crumpling damage, the lead's name and backstory, a signed Mac build, the real title.
 
 ## How we'll know it worked
 
@@ -30,10 +31,12 @@ On-foot play, combat, story, police and the heat system, pedestrians, the river 
 - It runs from the Mac app (tested first), the Windows .exe, the Linux build and the editor.
 - It holds 60 fps at 1080p on the Apple Silicon MacBook Pro and the RTX 4070 laptop, with 30 fps the accepted floor, measured by a built-in benchmark on your machines.
 - Measured handling holds after every change. Starting targets, dry / wet: car 0 to 60 mph in 6.5 s, stops from 60 in 37 m / 52 m, corners at 0.9 g / 0.65 g; bike 0 to 60 in 4.5 s; helicopter drifts under 1 m in a ten-second hands-off hover.
+- On foot: walks at about 3.5 mph, jogs at 8 and sprints at 14.5; a foot on the ground stays where it came down; both hands stay on a weapon wherever it points. Each weapon holds what its kind holds (17 and one, 30 and one, seven and one), fires at its kind's rate and speed, and knocks a steel plate down.
 - Each vehicle passes only when you say it feels right.
 
 ## Flags
 
 - True-scale real London was The Getaway's hook in 2002. Ours adds surveyed heights, today's city and flying, but the map alone won't set the full game apart.
 - The corner map and heat system are common ideas shown our own way: no radar with bars, no row of stars.
+- You asked for a pistol, a rifle and a shotgun like three real ones. Ours match those kinds in size, capacity and behaviour, which is public knowledge, but the shapes, names and markings are our own: invented brands are the rule for everything in the game, guns included.
 - If the LiDAR service refuses, heights use floor count × 3.5 m until tile TQ28SE arrives. The Mac build is unsigned, so macOS asks you to allow it once.

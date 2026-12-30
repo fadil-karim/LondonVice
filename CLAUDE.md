@@ -1,7 +1,7 @@
 # LondonVice: notes for whoever works on this next
 
 An original PC game prototype: about one square kilometre of real Soho that can
-be driven, ridden and flown, for Mac, Windows and Linux. The owner's decisions
+be driven, walked, ridden and flown, for Mac, Windows and Linux. The owner's decisions
 are in `GAME_BRIEF.md`; read it before changing how anything looks or feels.
 `README.md` says how to run, test and build.
 
@@ -26,8 +26,12 @@ are in `GAME_BRIEF.md`; read it before changing how anything looks or feels.
 
 1. Map. 2. Car. 3. Motorbike. 4. Skyline ring, then helicopter. 5. The Run, then
 light traffic. Stop after each vehicle and let the owner try it. Do not start
-the next vehicle until they say the last one feels right. On-foot play, combat
-and story missions wait for later.
+the next vehicle until they say the last one feels right.
+
+Going about on foot and three test weapons came in ahead of the motorbike, at
+the owner's request, while the car waits for its verdict. That is walking,
+running, getting in and out, and shooting at targets. Anyone to fight, cover,
+being hurt and story missions still wait for later.
 
 ## How it is built
 
@@ -55,14 +59,30 @@ and story missions wait for later.
   blanks that before saving, and it must keep doing so.
 - Parked and cordon vehicles are still simple shapes built in code
   (`src/vehicles/body_kit.gd`) until modelled ones replace them.
+- On foot the body is a `CharacterBody3D` (`src/foot/walker.gd`) with its numbers
+  in `handling/foot.json`. What is seen is our own model, built by
+  `tools/blender/figure.py` into `assets/characters/pilot/`, and posed in code
+  every frame by `src/foot/figure.gd`: there are no animation files. Feet are
+  held to the ground where they land and the hands are put on the weapon
+  wherever it points, so a change to the walker, a weapon's hold or the model
+  shows up as a pose, not as a clip to redo.
+- The three test weapons are our own designs with invented names, built by
+  `tools/blender/weapons.py` into `assets/weapons/`, one handling file each
+  (`handling/pistol.json`, `rifle.json`, `shotgun.json`). They match the size,
+  capacity and behaviour of their kind and nothing else: no real maker's name,
+  marking or outline. `src/weapons/arsenal.gd` says where a weapon is held,
+  `ballistics.gd` flies each bullet with drop and drag, and the model's own
+  marked points (muzzle, sights, grips, magazine) are what the hands and the
+  shots use.
 
 ### The world frame
 
 X is east, Y is up, Z is south (north is -Z), in metres, with the origin at
 British National Grid (529490, 180980). A compass heading is degrees clockwise
 from north; a transform facing that way is `Basis(Vector3.UP, -deg_to_rad(heading))`.
-Physics layers: 1 world, 2 props, 3 vehicles, 4 triggers. Static colliders carry
-`set_meta("surface", ...)`, which the tyres read for grip.
+Physics layers: 1 world, 2 props, 3 vehicles, 4 triggers, 5 people, 6 targets.
+Static colliders carry `set_meta("surface", ...)`, which the tyres read for grip
+and bullets read for the mark they leave.
 
 ### Map data
 
@@ -77,9 +97,11 @@ request); Centre Point should come out at about 117 m either way.
 The handling cannot be felt from a terminal, so it is measured. After any change
 to handling, physics or the map, run all of these (commands in `README.md`):
 
-- `tests/run_tests.tscn`: every handling target in `tests/handling_targets.json`.
-  Once the motorbike and helicopter exist they are tested in the same run, so
-  tuning one cannot quietly break another.
+- `tests/run_tests.tscn`: every target in `tests/handling_targets.json`, in four
+  suites: `car`, `foot` (the walker), `weapons` and `figure` (the posed body:
+  feet that do not slide, hands that stay on the weapon). Once the motorbike
+  and helicopter exist they are tested in the same run, so tuning one cannot
+  quietly break another.
 - `tests/drive_route.tscn`, main roads and back streets: Oxford Circus to
   Cambridge Circus with no fall-through, no snag and no knock.
 - `tests/probe_world.tscn`: parked vehicles settled, cordon in place.
@@ -88,9 +110,16 @@ to handling, physics or the map, run all of these (commands in `README.md`):
   Run it after changing the model, the wheel size, wheelbase, track,
   suspension travel or steering lock.
 - `tests/check_sound.tscn`: after any change to the sound.
+- `tests/check_controls.tscn`: the on-foot part played through real key, mouse
+  and controller presses. The suites above set what the body is asked to do
+  directly, so only this one finds a control that reaches nothing. Run it
+  after any change to the input layer, the player or the bindings.
 - `tests/shots.tscn`: screenshots from street level and above. Look at them, and
   compare the top-down atlas with OpenStreetMap. Plans `car` and `lamps` show
-  the car and every lamp close up.
+  the car and every lamp close up. On foot: `figure` (walk, jog and sprint a
+  stride at a time), `moves`, `settle` (stopping and turning), `weapons` (each
+  one carried, aimed, fired and reloaded from every side), `range` and `foot`.
+  A pose can measure right and still look wrong, so look.
 
 Frame rate cannot be measured on a machine without a graphics card. The game has
 its own test (pause menu, *Measure the frame rate*) for the owner's machines.

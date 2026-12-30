@@ -11,7 +11,7 @@ const REPORT := "res://map_data/built/report.json"
 static func full_text() -> String:
 	var lines: PackedStringArray = PackedStringArray()
 	lines.append("LONDONVICE (working title)")
-	lines.append("An original game. The vehicles, makes, badges, shop fronts, signs and police markings in it are invented, and any likeness to real products or organisations is not intended. Street names and building outlines are real.")
+	lines.append("An original game. The vehicles, weapons, makes, badges, shop fronts, signs and police markings in it are invented, and any likeness to real products or organisations is not intended. Street names and building outlines are real.")
 	lines.append("")
 	lines.append("MAP DATA")
 	lines.append("Streets and building outlines: © OpenStreetMap contributors. The data is available under the Open Database Licence (ODbL) 1.0. See openstreetmap.org/copyright. Names of shops and venues were removed when the data was brought in.")

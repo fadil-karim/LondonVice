@@ -27,26 +27,27 @@ const HOLDS: Dictionary = {
 	"pistol": {
 		"long": false,
 		"carry_at": Vector3(0.265, 0.815, -0.05), "carry_turn": Vector3(-68.0, 0.0, 0.0),
-		"aim_from_eye": Vector3(0.035, -0.095, -0.50),
+		"aim_from_shoulders": Vector3(0.035, 0.13, -0.585),
 		"reload_at": Vector3(0.11, 1.27, -0.31), "reload_turn": Vector3(26.0, 18.0, 32.0),
 		"away_at": Vector3(0.24, 0.93, 0.03), "away_turn": Vector3(-88.0, 0.0, 0.0),
 	},
 	"rifle": {
 		"long": true,
-		"carry_at": Vector3(0.19, 1.03, -0.21), "carry_turn": Vector3(-36.0, 34.0, 14.0),
+		"carry_at": Vector3(0.17, 1.08, -0.22), "carry_turn": Vector3(-28.0, 42.0, 14.0),
 		"reload_at": Vector3(0.19, 1.13, -0.24), "reload_turn": Vector3(-8.0, 30.0, 34.0),
 		"away_at": Vector3(0.16, 1.05, -0.12), "away_turn": Vector3(-62.0, 26.0, 10.0),
 	},
 	"shotgun": {
 		"long": true,
-		"carry_at": Vector3(0.19, 1.03, -0.21), "carry_turn": Vector3(-36.0, 34.0, 14.0),
-		"reload_at": Vector3(0.18, 1.10, -0.24), "reload_turn": Vector3(-14.0, 28.0, 62.0),
+		"carry_at": Vector3(0.17, 1.08, -0.22), "carry_turn": Vector3(-28.0, 42.0, 14.0),
+		"reload_at": Vector3(0.18, 1.10, -0.24), "reload_turn": Vector3(-14.0, 28.0, -24.0),
 		"away_at": Vector3(0.16, 1.05, -0.12), "away_turn": Vector3(-62.0, 26.0, 10.0),
 	},
 }
-## Where the eyes and the hollow of the right shoulder are on a body standing straight.
-const EYE := Vector3(0.0, 1.665, -0.085)
+## Where the hollow of the right shoulder and the point midway between the shoulder
+## joints are on a body standing straight.
 const SHOULDER := Vector3(0.135, 1.455, -0.04)
+const BETWEEN_SHOULDERS := Vector3(0.0, 1.44, 0.0)
 ## The body bends at the waist to look up and down: this share of the pitch, about this point.
 const WAIST := Vector3(0.0, 1.05, 0.0)
 const LEAN_SHARE := 0.34
@@ -379,8 +380,10 @@ func _aim_pose(body: Transform3D, weapon: Weapon, hold: Dictionary) -> Transform
 			var shoulder: Vector3 = body * (WAIST + lean * (SHOULDER - WAIST))
 			at = shoulder - look * (points.get("stock", Vector3(0.0, 0.02, 0.33)) as Vector3)
 		else:
-			var eye: Vector3 = body * (WAIST + lean * (EYE - WAIST))
-			at = eye + look * (hold["aim_from_eye"] as Vector3)
+			# Held out from the shoulders, so both arms reach it wherever it points, and it
+			# stays in front of the eyes as it is raised and lowered.
+			var between: Vector3 = body * (WAIST + lean * (BETWEEN_SHOULDERS - WAIST))
+			at = between + look * (hold["aim_from_shoulders"] as Vector3)
 		out = Transform3D(look, at)
 		direction = _direction_to_aim(out * (points["muzzle"] as Vector3))
 	return out

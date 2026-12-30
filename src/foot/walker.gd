@@ -29,6 +29,10 @@ const FEEL_BELOW := 0.45
 const FEELERS: Array[Vector2] = [Vector2.ZERO, Vector2(0.15, 0.0), Vector2(-0.15, 0.0), Vector2(0.0, 0.15), Vector2(0.0, -0.15)]
 ## Below this speed they are standing still.
 const STILL := 0.12
+## Where in the stride a first step begins: the left foot down, the right one just leaving.
+const SETTING_OFF := 0.12
+## How many more steps a minute it takes to go sideways or backwards at the same speed.
+const OFF_THE_NOSE := 1.22
 
 ## A foot coming down: 0 left, 1 right. `strength` is 0 to 1.
 signal stepped(foot: int, ground: StringName, strength: float)
@@ -425,7 +429,12 @@ func _stride(dt: float) -> void:
 	if speed < STILL or not grounded:
 		cadence = 0.0
 		return
-	cadence = _steps_a_minute(speed)
+	if cadence <= 0.0:
+		# Setting off from a standstill, the stride starts as the right foot lifts.
+		gait_phase = SETTING_OFF
+	# Sideways and backwards the steps are shorter, so there are more of them.
+	var ahead: float = clampf(move_local.y / maxf(speed, 0.01), 0.0, 1.0)
+	cadence = _steps_a_minute(speed) * lerpf(OFF_THE_NOSE, 1.0, ahead)
 	var before: float = gait_phase
 	gait_phase = fposmod(gait_phase + cadence / 120.0 * dt, 1.0)
 	var strength: float = clampf(speed / _sprint, 0.15, 1.0)

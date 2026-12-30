@@ -17,8 +17,6 @@ var jump: bool = false
 var aim: bool = false
 ## Trigger held.
 var fire: bool = false
-## Change to where they are looking since the last tick, in radians: x turns right, y looks up.
-var look: Vector2 = Vector2.ZERO
 
 
 func clear() -> void:
@@ -28,4 +26,3 @@ func clear() -> void:
 	jump = false
 	aim = false
 	fire = false
-	look = Vector2.ZERO

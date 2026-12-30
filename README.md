@@ -53,7 +53,7 @@ Everything can be changed in the pause menu under *Controls*.
 | Look behind | C | R3 |
 | Back on the road | R | D-pad down |
 | Repair | T | D-pad up |
-| Swap vehicle (later) | F | Triangle / Y |
+| Get out (stop first) | F | Triangle / Y |
 | Pause, controls, settings | Escape | Options / Menu |
 | Handling panel | F1 | Create / View |
 

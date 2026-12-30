@@ -25,7 +25,24 @@ func _ready() -> void:
 		["indicator tock", Bank.tick(false)],
 		["knock", Bank.knock(false)],
 		["hard knock", Bank.knock(true)],
+		["plate going over", Bank.plate_fall()],
+		["landing", Bank.land()],
 	]
+	for kind: String in ["pistol", "rifle", "shotgun"]:
+		for variant: int in 2:
+			sounds.append(["%s shot %d" % [kind, variant + 1], Bank.shot(kind, variant)])
+	for kind: String in ["dry", "mag_out", "mag_in", "rack", "shell", "draw"]:
+		sounds.append(["weapon: %s" % kind, Bank.mechanism(kind)])
+	for kind: String in ["brass", "hull"]:
+		sounds.append(["case: %s" % kind, Bank.case_ting(kind)])
+	for kind: String in ["stone", "metal", "soft", "wood", "steel", "gong"]:
+		for variant: int in 2:
+			sounds.append(["hit on %s %d" % [kind, variant + 1], Bank.impact(kind, variant)])
+	for variant: int in 2:
+		sounds.append(["ricochet %d" % (variant + 1), Bank.whine(variant)])
+	for kind: String in ["hard", "soft", "wet"]:
+		for variant: int in 4:
+			sounds.append(["step, %s %d" % [kind, variant + 1], Bank.step(kind, variant)])
 	var failures: int = 0
 	print("%-22s %7s %7s %7s %11s  %s" % ["sound", "secs", "peak", "level", "seam", "verdict"])
 	for entry: Array in sounds:
@@ -58,6 +75,9 @@ func _ready() -> void:
 		var problems: PackedStringArray = PackedStringArray()
 		if level < 0.01:
 			problems.append("too quiet")
+		# A one-shot must die away by itself: one that stops dead clicks.
+		if not loops and absf(previous) > 0.02:
+			problems.append("ends with a click")
 		if peak >= 0.999:
 			problems.append("clips")
 		if loops and seam > 6.0 and against_sharpest > 1.05:

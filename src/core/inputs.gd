@@ -1,15 +1,16 @@
 extends Node
-## The one input layer for every vehicle.
+## The one input layer for every vehicle and for going about on foot.
 ##
 ## Each thing a player can do is an action with two bindings: one on the keyboard or
 ## mouse, one on a controller. Vehicles never read devices; the player node asks this
 ## layer to fill in a set of controls. Every binding can be changed and is saved to
 ## user://bindings.json.
 ##
-## Actions are grouped by where they apply, so one button can do different jobs in a car
-## and in the helicopter without clashing.
+## Actions are grouped by where they apply, so one button can do different jobs in a car,
+## on foot and in the helicopter without clashing.
 
 const Controls := preload("res://src/vehicles/vehicle_controls.gd")
+const FootControls := preload("res://src/foot/foot_controls.gd")
 
 signal device_changed(device: StringName, pad_style: StringName)
 signal bindings_changed
@@ -20,6 +21,8 @@ const GROUP_ALL := "Any vehicle"
 const GROUP_DRIVE := "Car and motorbike"
 const GROUP_BIKE := "Motorbike"
 const GROUP_HELI := "Helicopter"
+const GROUP_FOOT := "On foot"
+const GROUP_EVERYWHERE := "Everywhere"
 
 const DEVICE_KEYS := &"keys"
 const DEVICE_PAD := &"pad"
@@ -52,16 +55,34 @@ const ACTIONS: Array = [
 	{"id": &"heli_tilt_left", "label": "Tilt left", "group": GROUP_HELI, "keys": {"key": KEY_LEFT}, "pad": {"axis": JOY_AXIS_LEFT_X, "sign": -1}},
 	{"id": &"heli_tilt_right", "label": "Tilt right", "group": GROUP_HELI, "keys": {"key": KEY_RIGHT}, "pad": {"axis": JOY_AXIS_LEFT_X, "sign": 1}},
 	# --- Any vehicle ---------------------------------------------------------------
-	{"id": &"look_left", "label": "Look left", "group": GROUP_ALL, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_X, "sign": -1}},
-	{"id": &"look_right", "label": "Look right", "group": GROUP_ALL, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_X, "sign": 1}},
-	{"id": &"look_up", "label": "Look up", "group": GROUP_ALL, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_Y, "sign": -1}},
-	{"id": &"look_down", "label": "Look down", "group": GROUP_ALL, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_Y, "sign": 1}},
 	{"id": &"look_behind", "label": "Look behind", "group": GROUP_ALL, "keys": {"key": KEY_C}, "pad": {"button": JOY_BUTTON_RIGHT_STICK}},
-	{"id": &"swap_vehicle", "label": "Swap vehicle", "group": GROUP_ALL, "keys": {"key": KEY_F}, "pad": {"button": JOY_BUTTON_Y}},
 	{"id": &"recover", "label": "Back on the road", "group": GROUP_ALL, "keys": {"key": KEY_R}, "pad": {"button": JOY_BUTTON_DPAD_DOWN}},
 	{"id": &"repair", "label": "Repair", "group": GROUP_ALL, "keys": {"key": KEY_T}, "pad": {"button": JOY_BUTTON_DPAD_UP}},
-	{"id": &"pause", "label": "Pause", "group": GROUP_ALL, "keys": {"key": KEY_ESCAPE}, "pad": {"button": JOY_BUTTON_START}},
-	{"id": &"debug_panel", "label": "Handling panel", "group": GROUP_ALL, "keys": {"key": KEY_F1}, "pad": {"button": JOY_BUTTON_BACK}},
+	# --- On foot -------------------------------------------------------------------
+	{"id": &"walk_forward", "label": "Forwards", "group": GROUP_FOOT, "keys": {"key": KEY_W}, "pad": {"axis": JOY_AXIS_LEFT_Y, "sign": -1}},
+	{"id": &"walk_back", "label": "Backwards", "group": GROUP_FOOT, "keys": {"key": KEY_S}, "pad": {"axis": JOY_AXIS_LEFT_Y, "sign": 1}},
+	{"id": &"walk_left", "label": "Left", "group": GROUP_FOOT, "keys": {"key": KEY_A}, "pad": {"axis": JOY_AXIS_LEFT_X, "sign": -1}},
+	{"id": &"walk_right", "label": "Right", "group": GROUP_FOOT, "keys": {"key": KEY_D}, "pad": {"axis": JOY_AXIS_LEFT_X, "sign": 1}},
+	{"id": &"sprint", "label": "Sprint", "group": GROUP_FOOT, "keys": {"key": KEY_SHIFT}, "pad": {"button": JOY_BUTTON_A}},
+	{"id": &"walk_slowly", "label": "Walk", "group": GROUP_FOOT, "keys": {"key": KEY_CTRL}, "pad": {}},
+	{"id": &"jump", "label": "Jump", "group": GROUP_FOOT, "keys": {"key": KEY_SPACE}, "pad": {"button": JOY_BUTTON_X}},
+	{"id": &"aim", "label": "Aim", "group": GROUP_FOOT, "keys": {"mouse": MOUSE_BUTTON_RIGHT}, "pad": {"axis": JOY_AXIS_TRIGGER_LEFT, "sign": 1}},
+	{"id": &"fire", "label": "Fire", "group": GROUP_FOOT, "keys": {"mouse": MOUSE_BUTTON_LEFT}, "pad": {"axis": JOY_AXIS_TRIGGER_RIGHT, "sign": 1}},
+	{"id": &"reload", "label": "Reload", "group": GROUP_FOOT, "keys": {"key": KEY_R}, "pad": {"button": JOY_BUTTON_B}},
+	{"id": &"next_weapon", "label": "Next weapon", "group": GROUP_FOOT, "keys": {"mouse": MOUSE_BUTTON_WHEEL_DOWN}, "pad": {"button": JOY_BUTTON_DPAD_RIGHT}},
+	{"id": &"previous_weapon", "label": "Previous weapon", "group": GROUP_FOOT, "keys": {"mouse": MOUSE_BUTTON_WHEEL_UP}, "pad": {"button": JOY_BUTTON_DPAD_LEFT}},
+	{"id": &"weapon_1", "label": "Pistol", "group": GROUP_FOOT, "keys": {"key": KEY_1}, "pad": {}},
+	{"id": &"weapon_2", "label": "Rifle", "group": GROUP_FOOT, "keys": {"key": KEY_2}, "pad": {}},
+	{"id": &"weapon_3", "label": "Shotgun", "group": GROUP_FOOT, "keys": {"key": KEY_3}, "pad": {}},
+	{"id": &"holster", "label": "Put the weapon away", "group": GROUP_FOOT, "keys": {"key": KEY_H}, "pad": {"button": JOY_BUTTON_DPAD_DOWN}},
+	# --- Everywhere ----------------------------------------------------------------
+	{"id": &"look_left", "label": "Look left", "group": GROUP_EVERYWHERE, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_X, "sign": -1}},
+	{"id": &"look_right", "label": "Look right", "group": GROUP_EVERYWHERE, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_X, "sign": 1}},
+	{"id": &"look_up", "label": "Look up", "group": GROUP_EVERYWHERE, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_Y, "sign": -1}},
+	{"id": &"look_down", "label": "Look down", "group": GROUP_EVERYWHERE, "keys": {}, "pad": {"axis": JOY_AXIS_RIGHT_Y, "sign": 1}},
+	{"id": &"swap_vehicle", "label": "Get in or out", "group": GROUP_EVERYWHERE, "keys": {"key": KEY_F}, "pad": {"button": JOY_BUTTON_Y}},
+	{"id": &"pause", "label": "Pause", "group": GROUP_EVERYWHERE, "keys": {"key": KEY_ESCAPE}, "pad": {"button": JOY_BUTTON_START}},
+	{"id": &"debug_panel", "label": "Handling panel", "group": GROUP_EVERYWHERE, "keys": {"key": KEY_F1}, "pad": {"button": JOY_BUTTON_BACK}},
 ]
 
 const STICK_DEADZONE := 0.18
@@ -127,6 +148,32 @@ func read_flying(controls: Controls) -> void:
 	controls.tilt = tilt.limit_length(1.0)
 
 
+## Fills in what someone on foot is asking for. `mouse_buttons` false leaves out anything
+## bound to the mouse, for while the pointer is free and a click belongs to a panel.
+func read_walking(controls: FootControls, mouse_buttons: bool = true) -> void:
+	controls.move = Vector2(
+		Input.get_action_strength(&"walk_right") - Input.get_action_strength(&"walk_left"),
+		Input.get_action_strength(&"walk_forward") - Input.get_action_strength(&"walk_back")).limit_length(1.0)
+	controls.sprint = _held(&"sprint", mouse_buttons)
+	controls.walk = _held(&"walk_slowly", mouse_buttons)
+	controls.jump = _held(&"jump", mouse_buttons)
+	controls.aim = _held(&"aim", mouse_buttons)
+	controls.fire = _held(&"fire", mouse_buttons)
+
+
+## True while `action` is held. With `mouse_buttons` false, a mouse button does not count.
+func _held(action: StringName, mouse_buttons: bool) -> bool:
+	if not Input.is_action_pressed(action):
+		return false
+	if mouse_buttons:
+		return true
+	var binding: Dictionary = (_bindings.get(action, {}) as Dictionary).get(DEVICE_KEYS, {})
+	if not binding.has("mouse"):
+		return true
+	# Held on the mouse, unless the controller is holding it as well.
+	return not Input.is_mouse_button_pressed(int(binding["mouse"]) as MouseButton)
+
+
 ## Camera look from the right stick, -1..1 on each axis (x right, y down).
 func look_stick() -> Vector2:
 	return Vector2(
@@ -155,7 +202,7 @@ func prompt(action: StringName) -> String:
 func binding_text(action: StringName, slot: StringName) -> String:
 	var binding: Dictionary = (_bindings.get(action, {}) as Dictionary).get(slot, {})
 	if binding.is_empty():
-		return "Mouse" if slot == DEVICE_KEYS and String(action).begins_with("look_") and action != &"look_behind" else "-"
+		return "Mouse" if slot == DEVICE_KEYS and is_mouse_look(action) else "-"
 	if binding.has("key"):
 		return OS.get_keycode_string(DisplayServer.keyboard_get_label_from_physical(int(binding["key"]))) if not DisplayServer.get_name() == "headless" else OS.get_keycode_string(int(binding["key"]))
 	if binding.has("mouse"):
@@ -176,7 +223,12 @@ func actions_in(group: String) -> Array:
 
 
 func groups() -> Array:
-	return [GROUP_DRIVE, GROUP_BIKE, GROUP_HELI, GROUP_ALL]
+	return [GROUP_DRIVE, GROUP_FOOT, GROUP_BIKE, GROUP_HELI, GROUP_ALL, GROUP_EVERYWHERE]
+
+
+## Looking around is done with the mouse itself, which is not a key and cannot be changed.
+func is_mouse_look(action: StringName) -> bool:
+	return action in [&"look_left", &"look_right", &"look_up", &"look_down"]
 
 
 # --- Changing bindings -----------------------------------------------------------------
@@ -197,8 +249,8 @@ func binding_from_event(event: InputEvent, slot: StringName) -> Dictionary:
 	return {}
 
 
-## Binds `action` on `slot`. Anything in the same group (or the any-vehicle group) that
-## already used that input is left unbound; its id is returned so the screen can say so.
+## Binds `action` on `slot`. Anything that is in use at the same time and already used
+## that input is left unbound; its id is returned so the screen can say so.
 func rebind(action: StringName, slot: StringName, binding: Dictionary) -> StringName:
 	var displaced: StringName = &""
 	var group: String = _index[action]["group"]
@@ -206,10 +258,7 @@ func rebind(action: StringName, slot: StringName, binding: Dictionary) -> String
 		var other_id: StringName = other["id"]
 		if other_id == action:
 			continue
-		var clash: bool = other["group"] == group or other["group"] == GROUP_ALL or group == GROUP_ALL
-		# The bike shares the car's controls, so those two groups clash with each other too.
-		clash = clash or (other["group"] in [GROUP_DRIVE, GROUP_BIKE] and group in [GROUP_DRIVE, GROUP_BIKE])
-		if clash and _same((_bindings[other_id] as Dictionary).get(slot, {}), binding):
+		if _groups_clash(group, other["group"]) and _same((_bindings[other_id] as Dictionary).get(slot, {}), binding):
 			(_bindings[other_id] as Dictionary)[slot] = {}
 			_apply(other_id)
 			displaced = other_id
@@ -218,6 +267,19 @@ func rebind(action: StringName, slot: StringName, binding: Dictionary) -> String
 	_save()
 	bindings_changed.emit()
 	return displaced
+
+
+## True when actions in these two groups can be wanted at the same moment.
+func _groups_clash(a: String, b: String) -> bool:
+	if a == b or a == GROUP_EVERYWHERE or b == GROUP_EVERYWHERE:
+		return true
+	# On foot shares nothing with any vehicle.
+	if a == GROUP_FOOT or b == GROUP_FOOT:
+		return false
+	if a == GROUP_ALL or b == GROUP_ALL:
+		return true
+	# The bike shares the car's controls, so those two groups clash with each other too.
+	return a in [GROUP_DRIVE, GROUP_BIKE] and b in [GROUP_DRIVE, GROUP_BIKE]
 
 
 func reset_to_defaults(save: bool = true) -> void:
@@ -386,4 +448,8 @@ func _mouse_button_name(button: int) -> String:
 		MOUSE_BUTTON_LEFT: return "Left click"
 		MOUSE_BUTTON_RIGHT: return "Right click"
 		MOUSE_BUTTON_MIDDLE: return "Middle click"
+		MOUSE_BUTTON_WHEEL_UP: return "Wheel up"
+		MOUSE_BUTTON_WHEEL_DOWN: return "Wheel down"
+		MOUSE_BUTTON_XBUTTON1: return "Side button 1"
+		MOUSE_BUTTON_XBUTTON2: return "Side button 2"
 	return "Mouse %d" % button

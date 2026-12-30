@@ -1,7 +1,8 @@
 extends CanvasLayer
-## What is on the screen while driving, which is deliberately not much: the corner map,
+## What is on the screen while playing, which is deliberately not much: the corner map,
 ## the name of a street as you turn into it, the odd short message, and the controls for
-## the first few seconds.
+## the first few seconds. On foot with a weapon out there is also a mark where it points
+## and a tag saying what it is and how many rounds are left in it.
 
 const Kit := preload("res://src/ui/ui_kit.gd")
 const AtlasMap := preload("res://src/ui/atlas_map.gd")
@@ -13,8 +14,24 @@ const PLATE_HOLD := 3.4
 
 var vehicle: RigidBody3D = null
 var map: RefCounted = null
+## The player, their body and what it carries, once they can get out of the car.
+var player: Node = null
+var walker: CharacterBody3D = null
+var arsenal: Node = null
+var on_foot: bool = false
 
 var _atlas: Control = null
+var _sight: Control = null
+var _tag: PanelContainer = null
+var _tag_name: Label = null
+var _tag_rounds: Label = null
+var _tag_note: Label = null
+var _door: PanelContainer = null
+var _door_label: Label = null
+var _sight_radius: float = 0.0
+var _sight_show: float = 0.0
+var _sight_aimed: float = 0.0
+var _told_foot: bool = false
 var _plate: PanelContainer = null
 var _plate_label: Label = null
 var _notice: PanelContainer = null
@@ -53,8 +70,28 @@ func watch(body: RigidBody3D, map_data: RefCounted) -> void:
 	_atlas.visible = map != null and bool(map.get(&"available"))
 	if _atlas.visible:
 		_atlas.call(&"prepare", map)
+	# The weapon tag hangs under the corner map; with no map it takes the corner itself.
+	_tag.offset_top = MARGIN + MAP_SIZE + 12.0 if _atlas.visible else MARGIN
 	_street = ""
 	_pending = ""
+
+
+## Tells the screen about the player's own body and weapons.
+func watch_foot(who: Node, body: CharacterBody3D, carried: Node) -> void:
+	player = who
+	walker = body
+	arsenal = carried
+
+
+## The player got out of the car, or back into it.
+func set_on_foot(now_on_foot: bool) -> void:
+	on_foot = now_on_foot
+	_atlas.set(&"target", walker if on_foot else vehicle)
+	_fill_hints()
+	if on_foot and not _told_foot:
+		# The first time out of the car, the controls for being on foot come up.
+		_told_foot = true
+		show_hints()
 
 
 ## Shows a short message for a couple of seconds.
@@ -79,11 +116,20 @@ func atlas_image() -> Image:
 func _process(delta: float) -> void:
 	if vehicle == null or not is_instance_valid(vehicle):
 		return
-	# Street name: shown when the vehicle has settled onto a different street.
+	var walking: bool = on_foot and walker != null
+	var speed_now: float = walker.speed if walking else absf(float(vehicle.get(&"forward_speed")))
+	_update_weapon(delta, walking)
 	_poll -= delta
+	if _poll <= 0.0:
+		if walking:
+			_door.visible = bool(player.call(&"can_get_in"))
+			_door_label.text = "Get in   %s" % Inputs.prompt(&"swap_vehicle")
+		else:
+			_door.visible = false
+			_check_wear()
+	# Street name: shown when the player has settled onto a different street.
 	if _poll <= 0.0 and map != null and bool(map.get(&"available")):
-		_poll = 0.2
-		var here: Dictionary = map.call(&"street_at", vehicle.global_position)
+		var here: Dictionary = map.call(&"street_at", walker.global_position if walking else vehicle.global_position)
 		var street_name: String = str(here.get("name", ""))
 		if street_name.is_empty() or street_name == _street:
 			_pending = ""
@@ -98,7 +144,8 @@ func _process(delta: float) -> void:
 				_plate_label.text = street_name.to_upper()
 				_plate_time = PLATE_HOLD
 				_plate.visible = true
-		_check_wear()
+	if _poll <= 0.0:
+		_poll = 0.2
 	if _plate_time > 0.0:
 		_plate_time -= delta
 		_plate.modulate.a = clampf(minf(_plate_time / 0.5, (PLATE_HOLD - _plate_time) / 0.2), 0.0, 1.0)
@@ -111,14 +158,63 @@ func _process(delta: float) -> void:
 			_notice.visible = false
 	if _hint_time > 0.0:
 		# The list goes sooner once the player is clearly under way.
-		_hint_time -= delta * (2.5 if absf(float(vehicle.get(&"forward_speed"))) > 8.0 else 1.0)
+		_hint_time -= delta * (2.5 if speed_now > (2.5 if walking else 8.0) else 1.0)
 		_hints.modulate.a = clampf(_hint_time / 0.6, 0.0, 1.0)
 		if _hint_time <= 0.0:
 			_hints.visible = false
 	if _speed.visible:
-		_speed.text = "%d mph" % roundi(absf(float(vehicle.get(&"forward_speed"))) * MPH)
+		_speed.text = "%d mph" % roundi(speed_now * MPH)
 	if _fps.visible:
 		_fps.text = "%d fps" % roundi(Engine.get_frames_per_second())
+
+
+## The mark where the weapon points and the tag that says what is in it.
+func _update_weapon(delta: float, walking: bool) -> void:
+	var weapon: RefCounted = arsenal.get(&"current") if walking and arsenal != null else null
+	_tag.visible = weapon != null
+	var wanted: float = 0.0
+	if weapon != null:
+		var ready_rounds: int = int(weapon.call(&"ready_rounds"))
+		var reloading: bool = bool(weapon.get(&"reloading"))
+		_tag_name.text = str(weapon.get(&"title")).to_upper()
+		_tag_rounds.text = str(ready_rounds)
+		_tag_rounds.add_theme_color_override(&"font_color", Kit.ACCENT if ready_rounds == 0 else Kit.INK)
+		if reloading:
+			_tag_note.text = "reloading"
+		elif ready_rounds == 0:
+			_tag_note.text = "empty   %s" % Inputs.prompt(&"reload")
+		else:
+			_tag_note.text = "of %d" % int(weapon.call(&"capacity"))
+		wanted = float(arsenal.get(&"drawn")) * (1.0 - 0.75 * float(arsenal.get(&"reload_pose")))
+		# How wide a shot fired now could fall, as it looks on the screen.
+		var camera: Camera3D = get_viewport().get_camera_3d()
+		if camera != null:
+			var half_height: float = get_viewport().get_visible_rect().size.y * 0.5
+			var radius: float = tan(deg_to_rad(float(arsenal.call(&"spread_now")) * 0.5)) / tan(deg_to_rad(camera.fov * 0.5)) * half_height
+			_sight_radius = lerpf(_sight_radius, radius, 1.0 - exp(-18.0 * delta))
+		_sight_aimed = float(arsenal.get(&"raised"))
+	_sight_show = move_toward(_sight_show, wanted, delta / 0.12)
+	_sight.visible = _sight_show > 0.01
+	if _sight.visible:
+		_sight.queue_redraw()
+
+
+## The aiming mark: a dot where the shot goes and four ticks as far out as it could stray.
+func _draw_sight() -> void:
+	var centre: Vector2 = (_sight.size * 0.5).round()
+	var strength: float = _sight_show * lerpf(0.55, 1.0, _sight_aimed)
+	var paper: Color = Color(Kit.PAPER, strength)
+	var ink: Color = Color(Kit.INK, strength * 0.8)
+	_sight.draw_circle(centre, 3.2, ink)
+	_sight.draw_circle(centre, 1.9, paper)
+	var out: float = maxf(_sight_radius, 5.0) + 3.0
+	var reach: float = lerpf(5.0, 8.0, _sight_aimed)
+	for way: Vector2 in [Vector2.UP, Vector2.DOWN, Vector2.LEFT, Vector2.RIGHT]:
+		var across: Vector2 = Vector2(absf(way.y), absf(way.x))
+		var from: Vector2 = centre + way * out
+		var to: Vector2 = centre + way * (out + reach)
+		_sight.draw_rect(Rect2(from, Vector2.ZERO).expand(to).grow(0.9).grow_individual(across.x * 1.7, across.y * 1.7, across.x * 1.7, across.y * 1.7), ink)
+		_sight.draw_rect(Rect2(from, Vector2.ZERO).expand(to).grow_individual(across.x * 0.8, across.y * 0.8, across.x * 0.8, across.y * 0.8), paper)
 
 
 func _check_wear() -> void:
@@ -217,6 +313,60 @@ func _build() -> void:
 	_hints.add_child(_hint_grid)
 	_fill_hints()
 
+	# Where the weapon points: drawn in the middle of the picture.
+	_sight = Control.new()
+	_sight.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_sight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_sight.visible = false
+	_sight.draw.connect(_draw_sight)
+	root.add_child(_sight)
+
+	# The weapon in hand, under the corner map: paper and ink like the street plate.
+	_tag = PanelContainer.new()
+	var tag_box: StyleBoxFlat = Kit.flat(Kit.PAPER, 3, 0)
+	tag_box.content_margin_right = 16
+	_tag.add_theme_stylebox_override(&"panel", tag_box)
+	_tag.set_anchors_preset(Control.PRESET_TOP_RIGHT)
+	_tag.grow_horizontal = Control.GROW_DIRECTION_BEGIN
+	_tag.offset_right = -MARGIN
+	_tag.offset_top = MARGIN + MAP_SIZE + 12.0
+	_tag.visible = false
+	_tag.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_tag)
+	var tag_row: HBoxContainer = HBoxContainer.new()
+	tag_row.add_theme_constant_override(&"separation", 12)
+	_tag.add_child(tag_row)
+	var tag_bar: ColorRect = ColorRect.new()
+	tag_bar.color = Kit.ACCENT
+	tag_bar.custom_minimum_size = Vector2(7.0, 50.0)
+	tag_row.add_child(tag_bar)
+	_tag_rounds = Kit.label("0", Kit.SIZE_PLATE, Kit.INK)
+	_tag_rounds.custom_minimum_size = Vector2(40.0, 0.0)
+	_tag_rounds.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_tag_rounds.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	tag_row.add_child(_tag_rounds)
+	var tag_words: VBoxContainer = VBoxContainer.new()
+	tag_words.alignment = BoxContainer.ALIGNMENT_CENTER
+	tag_words.add_theme_constant_override(&"separation", -2)
+	tag_row.add_child(tag_words)
+	_tag_name = Kit.label("", Kit.SIZE_SMALL, Kit.INK)
+	tag_words.add_child(_tag_name)
+	_tag_note = Kit.label("", Kit.SIZE_SMALL, Kit.INK_SOFT)
+	tag_words.add_child(_tag_note)
+
+	# Close enough to the car to get in.
+	_door = PanelContainer.new()
+	_door.add_theme_stylebox_override(&"panel", Kit.flat(Kit.SLATE, 4, 10))
+	_door.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
+	_door.grow_horizontal = Control.GROW_DIRECTION_BOTH
+	_door.grow_vertical = Control.GROW_DIRECTION_BEGIN
+	_door.offset_bottom = -MARGIN - 44.0
+	_door.visible = false
+	_door.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_door)
+	_door_label = Kit.label("", Kit.SIZE_BODY)
+	_door.add_child(_door_label)
+
 	_speed = Kit.label("", Kit.SIZE_TITLE)
 	_speed.set_anchors_preset(Control.PRESET_CENTER_BOTTOM)
 	_speed.grow_horizontal = Control.GROW_DIRECTION_BOTH
@@ -245,13 +395,46 @@ func _fill_hints() -> void:
 		["Accelerate", Inputs.prompt(&"accelerate")], ["Brake, reverse", Inputs.prompt(&"brake")], ["Steer", steer],
 		["Handbrake", Inputs.prompt(&"handbrake")], ["Look behind", Inputs.prompt(&"look_behind")], ["Lights", Inputs.prompt(&"headlights")],
 		["Back on the road", Inputs.prompt(&"recover")], ["Repair", Inputs.prompt(&"repair")], ["Horn", Inputs.prompt(&"horn")],
-		["Handling panel", Inputs.prompt(&"debug_panel")], ["Pause, controls", Inputs.prompt(&"pause")], ["Indicators", _both(&"indicator_left", &"indicator_right")],
+		["Get out", Inputs.prompt(&"swap_vehicle")], ["Pause, controls", Inputs.prompt(&"pause")], ["Indicators", _both(&"indicator_left", &"indicator_right")],
+		["Handling panel", Inputs.prompt(&"debug_panel")],
 	]
+	if on_foot:
+		rows = [
+			["Move", _move_keys()], ["Sprint", Inputs.prompt(&"sprint")], ["Jump", Inputs.prompt(&"jump")],
+			["Aim", Inputs.prompt(&"aim")], ["Fire", Inputs.prompt(&"fire")], ["Reload", Inputs.prompt(&"reload")],
+			["Change weapon", _both(&"previous_weapon", &"next_weapon")], ["Pistol, rifle, shotgun", _three(&"weapon_1", &"weapon_2", &"weapon_3")], ["Put it away", Inputs.prompt(&"holster")],
+			["Get in", Inputs.prompt(&"swap_vehicle")], ["Walk", Inputs.prompt(&"walk_slowly")], ["Handling panel", Inputs.prompt(&"debug_panel")],
+			["Pause, controls", Inputs.prompt(&"pause")],
+		]
 	for row: Array in rows:
+		# A control with nothing bound on this device is left off the list.
+		if str(row[1]) == "-" or str(row[1]).is_empty():
+			continue
 		var key: Label = Kit.label(str(row[1]), Kit.SIZE_SMALL, Kit.ACCENT.lightened(0.25))
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_hint_grid.add_child(key)
 		_hint_grid.add_child(Kit.label(str(row[0]), Kit.SIZE_SMALL))
+
+
+## The four ways to move, as one name: "W A S D", or "Left stick".
+func _move_keys() -> String:
+	var names: Array[String] = []
+	for action: StringName in [&"walk_forward", &"walk_left", &"walk_back", &"walk_right"]:
+		names.append(Inputs.prompt(action))
+	for stem: String in ["Left stick", "Right stick", "D-pad"]:
+		if names.all(func(text: String) -> bool: return text.begins_with(stem)):
+			return stem
+	return " ".join(names)
+
+
+## Three bindings in a row, or nothing if none of them is set on this device.
+func _three(first: StringName, second: StringName, third: StringName) -> String:
+	var names: Array[String] = []
+	for action: StringName in [first, second, third]:
+		var text: String = Inputs.prompt(action)
+		if text != "-":
+			names.append(text)
+	return " ".join(names)
 
 
 ## One name for a pair of opposite bindings: "A / D", or "Left stick" when both are one stick.

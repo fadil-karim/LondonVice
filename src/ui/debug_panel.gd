@@ -1,10 +1,12 @@
 extends CanvasLayer
-## The handling panel: every number in a vehicle's handling file as a slider, changed
-## while driving and saved back to the file, with live readouts beside it.
+## The handling panel: every number in a handling file as a slider, changed while playing
+## and saved back to the file, with live readouts beside it.
 ##
-## The rows are built from the vehicle's schema, so a new handling value shows up here
-## without touching this file. Nothing in the panel takes keyboard or stick focus, so
-## the car stays under control while the mouse changes things.
+## It can be pointed at several things, each with a handling file of its own: the car, the
+## player on foot, and each weapon. It shows whichever the player is using, and the row of
+## names along the top picks another. The rows are built from that thing's schema, so a new
+## handling value shows up here without touching this file. Nothing in the panel takes
+## keyboard or stick focus, so the player stays under control while the mouse changes things.
 
 const Handling := preload("res://src/vehicles/handling.gd")
 const Meters := preload("res://src/vehicles/meters.gd")
@@ -23,7 +25,15 @@ const GROUP_MEASURE := "Measure"
 const PANEL_WIDTH := 600.0
 const MPH := 2.23694
 
+## The car, which the meters and the drawn readouts follow whatever else is shown.
 var vehicle: RigidBody3D = null
+## Everything the panel can be pointed at: {"object", "schema", "key", "title", "kind"}.
+## Each object keeps its values in `params` and answers `apply_params` and `reload_params`.
+var subjects: Array[Dictionary] = []
+## The one being shown: its object, what kind of thing it is (&"vehicle", &"foot" or
+## &"weapon"), its schema and the name of its handling file.
+var subject: Object = null
+var subject_kind: StringName = &"vehicle"
 var schema: Array = []
 var vehicle_key: String = ""
 var vehicle_name: String = ""
@@ -31,6 +41,13 @@ var meters: Meters = Meters.new()
 
 var _panel: PanelContainer = null
 var _title: Label = null
+var _subject_bar: HFlowContainer = null
+var _subject_buttons: Dictionary = {}
+var _readouts: VBoxContainer = null
+var _readout_grid: GridContainer = null
+var _readout_clock: float = 0.0
+var _arsenal: Node = null
+var _player: Node = null
 var _status: Label = null
 var _tip: Label = null
 var _groups: HFlowContainer = null
@@ -40,6 +57,7 @@ var _group: String = ""
 var _group_buttons: Dictionary = {}
 var _measure_labels: Dictionary = {}
 var _dirty: bool = false
+var _unsaved: Dictionary = {}
 var _ground_button: Button = null
 var _on_proving_ground: bool = false
 var _soho_available: bool = true
@@ -54,21 +72,85 @@ func _ready() -> void:
 ## Points the panel at a vehicle. `entries` is its schema; `key` names its handling file.
 func show_vehicle(body: RigidBody3D, entries: Array, key: String) -> void:
 	vehicle = body
-	schema = entries
-	vehicle_key = key
-	vehicle_name = Handling.display_name(key)
-	_title.text = "Handling: %s" % vehicle_name
-	_dirty = false
 	meters.reset()
 	_telemetry.set(&"vehicle", vehicle)
-	_build_groups()
-	_select_group(_group if _group_buttons.has(_group) else str(schema[0]["group"]))
-	_refresh_status("")
+	add_subject(body, entries, key, &"vehicle")
+	show_subject(key)
+
+
+## Adds something else the panel can be pointed at: the player on foot, or a weapon.
+func add_subject(object: Object, entries: Array, key: String, kind: StringName) -> void:
+	var entry: Dictionary = {"object": object, "schema": entries, "key": key, "title": Handling.display_name(key), "kind": kind}
+	for index: int in subjects.size():
+		if str(subjects[index]["key"]) == key:
+			subjects[index] = entry
+			_build_subject_bar()
+			return
+	subjects.append(entry)
+	_build_subject_bar()
+
+
+## Shows the subject whose handling file is `key`.
+func show_subject(key: String) -> void:
+	for entry: Dictionary in subjects:
+		if str(entry["key"]) != key:
+			continue
+		if subject == entry["object"] and vehicle_key == key:
+			return
+		# Changes made to the last one stay made; remember they were not saved.
+		if subject != null:
+			_unsaved[vehicle_key] = _dirty
+		subject = entry["object"]
+		subject_kind = entry["kind"]
+		schema = entry["schema"]
+		vehicle_key = key
+		vehicle_name = str(entry["title"])
+		_title.text = "Handling: %s" % vehicle_name
+		_dirty = bool(_unsaved.get(key, false))
+		for name_of: String in _subject_buttons.keys():
+			(_subject_buttons[name_of] as Button).set_pressed_no_signal(name_of == key)
+		_telemetry.visible = subject_kind == &"vehicle"
+		_readouts.visible = subject_kind != &"vehicle"
+		_readout_clock = 0.0
+		_build_groups()
+		_select_group(_group if _group_buttons.has(_group) else str(schema[0]["group"]))
+		_refresh_status("")
+		return
+
+
+## Lets the panel follow what the player is using: the car while driving, and on foot the
+## weapon in hand, or the walking and running numbers when the hands are empty.
+func watch_player(player: Node, arsenal: Node) -> void:
+	_player = player
+	_arsenal = arsenal
+	arsenal.connect(&"switched", func(_weapon: RefCounted) -> void:
+		# Changing weapon with a weapon's numbers up brings up the new one's.
+		if subject_kind == &"weapon" and arsenal.get(&"current") != null:
+			show_for_player())
+
+
+## Shows whatever the player is using right now.
+func show_for_player() -> void:
+	if _player == null or not bool(_player.get(&"on_foot")):
+		for entry: Dictionary in subjects:
+			if entry["kind"] == &"vehicle":
+				show_subject(str(entry["key"]))
+				return
+		return
+	var held: RefCounted = _arsenal.get(&"current") if _arsenal != null else null
+	if held != null:
+		show_subject(str(held.get(&"key")))
+		return
+	for entry: Dictionary in subjects:
+		if entry["kind"] == &"foot":
+			show_subject(str(entry["key"]))
+			return
 
 
 func toggle() -> void:
 	visible = not visible
 	if visible:
+		show_for_player()
 		opened.emit()
 	else:
 		closed.emit()
@@ -91,12 +173,18 @@ func _physics_process(dt: float) -> void:
 		float(vehicle.get(&"brake_applied")), accel.x, rad_to_deg(float(vehicle.get(&"rear_slide_angle"))), dt)
 
 
-func _process(_delta: float) -> void:
-	if not visible or vehicle == null:
+func _process(delta: float) -> void:
+	if not visible or subject == null:
 		return
-	_telemetry.queue_redraw()
-	if _group == GROUP_MEASURE:
-		_update_measure()
+	if subject_kind == &"vehicle":
+		_telemetry.queue_redraw()
+		if _group == GROUP_MEASURE:
+			_update_measure()
+		return
+	_readout_clock -= delta
+	if _readout_clock <= 0.0:
+		_readout_clock = 0.1
+		_update_readouts()
 
 
 # --- Building the panel ------------------------------------------------------------------
@@ -139,6 +227,13 @@ func _build() -> void:
 	_status.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	column.add_child(_status)
 
+	# What the panel is pointed at. Hidden while there is only the one thing.
+	_subject_bar = HFlowContainer.new()
+	_subject_bar.add_theme_constant_override(&"h_separation", 6)
+	_subject_bar.add_theme_constant_override(&"v_separation", 6)
+	_subject_bar.visible = false
+	column.add_child(_subject_bar)
+
 	_groups = HFlowContainer.new()
 	_groups.add_theme_constant_override(&"h_separation", 6)
 	_groups.add_theme_constant_override(&"v_separation", 6)
@@ -163,6 +258,53 @@ func _build() -> void:
 	_telemetry.set(&"meters", meters)
 	column.add_child(_telemetry)
 
+	# On foot and for a weapon the live figures are a short list instead of a drawing.
+	_readouts = VBoxContainer.new()
+	_readouts.custom_minimum_size = Vector2(0.0, 150.0)
+	_readouts.add_theme_constant_override(&"separation", 6)
+	_readouts.visible = false
+	column.add_child(_readouts)
+	_readout_grid = GridContainer.new()
+	_readout_grid.columns = 2
+	_readout_grid.add_theme_constant_override(&"h_separation", 14)
+	_readout_grid.add_theme_constant_override(&"v_separation", 4)
+	_readouts.add_child(_readout_grid)
+
+
+func _build_subject_bar() -> void:
+	for child: Node in _subject_bar.get_children():
+		child.queue_free()
+	_subject_buttons.clear()
+	_subject_bar.visible = subjects.size() > 1
+	for entry: Dictionary in subjects:
+		var key: String = entry["key"]
+		var button: Button = Kit.button(str(entry["title"]), false)
+		button.toggle_mode = true
+		button.add_theme_font_size_override(&"font_size", Kit.SIZE_SMALL)
+		button.set_pressed_no_signal(key == vehicle_key)
+		button.pressed.connect(show_subject.bind(key))
+		_subject_bar.add_child(button)
+		_subject_buttons[key] = button
+
+
+## The live figures for the player on foot or a weapon, as the thing itself reports them.
+func _update_readouts() -> void:
+	if subject == null or not subject.has_method(&"readouts"):
+		return
+	var rows: Array = subject.call(&"readouts")
+	if _readout_grid.get_child_count() != rows.size() * 2:
+		for child: Node in _readout_grid.get_children():
+			_readout_grid.remove_child(child)
+			child.queue_free()
+		for row: Array in rows:
+			var name_label: Label = Kit.label(str(row[0]), Kit.SIZE_SMALL, Kit.TEXT_DIM)
+			name_label.custom_minimum_size = Vector2(150.0, 0.0)
+			_readout_grid.add_child(name_label)
+			_readout_grid.add_child(Kit.label("", Kit.SIZE_SMALL))
+	for index: int in rows.size():
+		(_readout_grid.get_child(index * 2) as Label).text = str((rows[index] as Array)[0])
+		(_readout_grid.get_child(index * 2 + 1) as Label).text = str((rows[index] as Array)[1])
+
 
 func _build_groups() -> void:
 	for child: Node in _groups.get_children():
@@ -173,7 +315,8 @@ func _build_groups() -> void:
 		if not names.has(str(entry["group"])):
 			names.append(str(entry["group"]))
 	names.append(GROUP_WORLD)
-	names.append(GROUP_MEASURE)
+	if subject_kind == &"vehicle":
+		names.append(GROUP_MEASURE)
 	for group_name: String in names:
 		var button: Button = Kit.button(group_name, false)
 		button.toggle_mode = true
@@ -218,7 +361,7 @@ func _row_for(entry: Dictionary) -> Control:
 		"bool":
 			var check: CheckButton = CheckButton.new()
 			check.focus_mode = Control.FOCUS_NONE
-			check.button_pressed = float(vehicle.get(&"params")[key]) > 0.5
+			check.button_pressed = float(subject.get(&"params")[key]) > 0.5
 			check.toggled.connect(func(on: bool) -> void: _set_value(key, 1.0 if on else 0.0))
 			row.add_child(check)
 		"enum":
@@ -227,14 +370,14 @@ func _row_for(entry: Dictionary) -> Control:
 			picker.add_theme_font_size_override(&"font_size", Kit.SIZE_SMALL)
 			for option: Variant in entry["options"]:
 				picker.add_item(str(option))
-			picker.selected = int(vehicle.get(&"params")[key])
+			picker.selected = int(subject.get(&"params")[key])
 			picker.item_selected.connect(func(index: int) -> void: _set_value(key, float(index)))
 			row.add_child(picker)
 		"array":
 			var box: LineEdit = LineEdit.new()
 			box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			box.add_theme_font_size_override(&"font_size", Kit.SIZE_SMALL)
-			box.text = JSON.stringify(vehicle.get(&"params")[key])
+			box.text = JSON.stringify(subject.get(&"params")[key])
 			box.text_submitted.connect(func(text: String) -> void:
 				_set_array(key, text, box)
 				box.release_focus())
@@ -247,13 +390,13 @@ func _row_for(entry: Dictionary) -> Control:
 			slider.min_value = float(entry["min"])
 			slider.max_value = float(entry["max"])
 			slider.step = float(entry["step"])
-			slider.value = float(vehicle.get(&"params")[key])
+			slider.value = float(subject.get(&"params")[key])
 			row.add_child(slider)
 			var spin: SpinBox = SpinBox.new()
 			spin.min_value = float(entry["min"])
 			spin.max_value = float(entry["max"])
 			spin.step = float(entry["step"])
-			spin.value = float(vehicle.get(&"params")[key])
+			spin.value = float(subject.get(&"params")[key])
 			spin.custom_minimum_size = Vector2(108.0, 0.0)
 			spin.get_line_edit().add_theme_font_size_override(&"font_size", Kit.SIZE_SMALL)
 			spin.get_line_edit().text_submitted.connect(func(_text: String) -> void: spin.get_line_edit().release_focus())
@@ -380,9 +523,9 @@ func _pair(last: float, best: float, unit_text: String, places: int) -> String:
 # --- Changing and saving ---------------------------------------------------------------
 
 func _set_value(key: String, value: float) -> void:
-	var params: Dictionary = vehicle.get(&"params")
+	var params: Dictionary = subject.get(&"params")
 	params[key] = value
-	vehicle.call(&"apply_params")
+	subject.call(&"apply_params")
 	_dirty = true
 	_refresh_status("")
 
@@ -400,15 +543,15 @@ func _set_array(key: String, text: String, box: LineEdit) -> void:
 		_refresh_status("That list could not be read. Use numbers in square brackets, like [4.7, 3.1, 2.1].")
 		return
 	box.remove_theme_color_override(&"font_color")
-	var params: Dictionary = vehicle.get(&"params")
+	var params: Dictionary = subject.get(&"params")
 	params[key] = parsed
-	vehicle.call(&"apply_params")
+	subject.call(&"apply_params")
 	_dirty = true
 	_refresh_status("")
 
 
 func _on_save() -> void:
-	var path: String = Handling.save_values(vehicle_key, schema, vehicle.get(&"params"), vehicle_name)
+	var path: String = Handling.save_values(vehicle_key, schema, subject.get(&"params"), vehicle_name)
 	if path.is_empty():
 		_refresh_status("Could not save. See the log for why.")
 		return
@@ -417,15 +560,15 @@ func _on_save() -> void:
 
 
 func _on_revert() -> void:
-	vehicle.call(&"reload_params")
+	subject.call(&"reload_params")
 	_dirty = false
 	_select_group(_group)
 	_refresh_status("Loaded the saved values again.")
 
 
 func _on_factory() -> void:
-	vehicle.set(&"params", Handling.load_values(vehicle_key, schema, false))
-	vehicle.call(&"apply_params")
+	subject.set(&"params", Handling.load_values(vehicle_key, schema, false))
+	subject.call(&"apply_params")
 	_dirty = true
 	_select_group(_group)
 	_refresh_status("")

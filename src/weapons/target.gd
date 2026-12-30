@@ -283,7 +283,7 @@ func _moving_body() -> AnimatableBody3D:
 	body.collision_layer = LAYER_TARGETS
 	body.collision_mask = 0
 	body.sync_to_physics = false
-	body.set_meta("surface", "board" if kind == KIND_BOARD else "steel")
+	body.set_meta("surface", "board" if kind == KIND_BOARD else ("gong" if kind == KIND_GONG else "steel"))
 	add_child(body)
 	return body
 

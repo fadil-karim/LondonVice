@@ -218,7 +218,7 @@ func _controls_page() -> Control:
 				button.custom_minimum_size = Vector2(250.0, 0.0)
 				button.clip_text = true
 				# Looking around with the mouse is not a key and cannot be given one here.
-				if slot == Inputs.DEVICE_KEYS and String(id).begins_with("look_") and id != &"look_behind":
+				if slot == Inputs.DEVICE_KEYS and Inputs.is_mouse_look(id):
 					button.disabled = true
 					button.focus_mode = Control.FOCUS_NONE
 				else:

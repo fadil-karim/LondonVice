@@ -25,6 +25,7 @@ var _thump: AudioStreamPlayer = null
 var _tone: AudioEffectLowPassFilter = null
 var _slide: float = 0.0
 var _load: float = 0.0
+var _running: float = 1.0
 var _was_lit: bool = false
 var _was_grounded: int = 4
 var _last_compression: PackedFloat32Array = PackedFloat32Array()
@@ -59,7 +60,10 @@ func _process(delta: float) -> void:
 	# to match. Load (how hard it is working) makes it louder and brighter.
 	_load = lerpf(_load, throttle, 1.0 - exp(-10.0 * delta))
 	var health: float = float(car.get(&"engine_health"))
-	var level: float = lerpf(0.32, 1.0, _load)
+	# Left parked with nobody in it, the engine is switched off; it comes back when they return.
+	var parked: bool = bool(car.get(&"parked"))
+	_running = move_toward(_running, 0.0 if parked else 1.0, delta / (0.5 if parked else 0.35))
+	var level: float = lerpf(0.32, 1.0, _load) * _running
 	for i: int in _engine.size():
 		var here: float = ENGINE_RPMS[i]
 		var below: float = ENGINE_RPMS[i - 1] if i > 0 else here

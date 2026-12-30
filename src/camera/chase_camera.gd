@@ -38,6 +38,10 @@ var _distance: float = 6.0
 var _shake: float = 0.0
 var _shake_time: float = 0.0
 var _ray: PhysicsRayQueryParameters3D = null
+var _blend: float = 1.0
+var _blend_time: float = 0.45
+var _blend_from: Transform3D = Transform3D.IDENTITY
+var _blend_fov: float = 58.0
 
 
 func _ready() -> void:
@@ -77,8 +81,16 @@ func jolt(strength: float) -> void:
 	_shake = maxf(_shake, clampf(strength, 0.0, 1.0))
 
 
+## Takes over from another camera: the picture eases from where that one was.
+func take_over_from(other: Camera3D, seconds: float = 0.45) -> void:
+	_blend_from = other.global_transform
+	_blend_fov = other.fov
+	_blend_time = maxf(seconds, 0.01)
+	_blend = 0.0
+
+
 func _process(delta: float) -> void:
-	if target == null or not is_instance_valid(target):
+	if target == null or not is_instance_valid(target) or not current:
 		return
 	var xf: Transform3D = target.get_global_transform_interpolated()
 	var velocity: Vector3 = target.linear_velocity
@@ -121,7 +133,12 @@ func _process(delta: float) -> void:
 	if Input.is_action_pressed(&"look_behind"):
 		look_yaw += PI
 	var speed_share: float = clampf(flat_speed / float(profile["fast_speed"]), 0.0, 1.0)
-	fov = lerpf(fov, lerpf(float(profile["fov"]), float(profile["fov_fast"]), speed_share), 1.0 - exp(-4.0 * delta))
+	var wanted_fov: float = lerpf(float(profile["fov"]), float(profile["fov_fast"]), speed_share)
+	if _blend < 1.0:
+		_blend = minf(_blend + delta / _blend_time, 1.0)
+		fov = lerpf(_blend_fov, wanted_fov, smoothstep(0.0, 1.0, _blend))
+	else:
+		fov = lerpf(fov, wanted_fov, 1.0 - exp(-4.0 * delta))
 	_place(xf, look_yaw, delta)
 
 
@@ -178,4 +195,4 @@ func _aim(eye: Vector3, at: Vector3, delta: float) -> void:
 		var wobble: Vector3 = Vector3(sin(t * 1.3) + sin(t * 2.9) * 0.5, sin(t * 1.7 + 1.0) + sin(t * 3.3) * 0.5, sin(t * 2.3)) * 0.012 * _shake
 		xf.basis = xf.basis * Basis.from_euler(wobble)
 		_shake = maxf(_shake - delta * 2.8, 0.0)
-	global_transform = xf
+	global_transform = _blend_from.interpolate_with(xf, smoothstep(0.0, 1.0, _blend)) if _blend < 1.0 else xf

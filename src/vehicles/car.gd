@@ -87,6 +87,9 @@ var brake_heat: float = 0.0
 var engine_health: float = 1.0
 var knocks: int = 0
 
+## True while nobody is in it: the handbrake is on, the engine is off and it ignores its controls.
+var parked: bool = false
+
 # --- Lights -----------------------------------------------------------------------------
 var headlights_on: bool = false
 ## -1 left, 0 off, +1 right.
@@ -368,6 +371,9 @@ func _physics_process(dt: float) -> void:
 # =========================================================================================
 
 func _read_intent(dt: float) -> void:
+	if parked:
+		controls.clear()
+		controls.handbrake = 1.0
 	var t: float = clampf(controls.throttle, 0.0, 1.0)
 	var b: float = clampf(controls.brake, 0.0, 1.0)
 	if gear_direction > 0:

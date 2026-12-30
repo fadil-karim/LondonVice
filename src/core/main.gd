@@ -1,8 +1,10 @@
 extends Node3D
-## Starts the game: the world, the car, the camera and the screen.
+## Starts the game: the world, the car, the player's own body and weapons, the cameras
+## and the screen.
 ##
 ## Extra arguments after `--` on the command line:
 ##   --track        start on the flat proving ground instead of Soho
+##   --on-foot      start standing beside the car instead of sitting in it
 ##   --windowed     never go fullscreen or capture the mouse (used when taking screenshots)
 ##   --benchmark    run the frame-rate test straight away (seconds=20 for a shorter one);
 ##                  with --windowed it prints the result and quits
@@ -13,7 +15,17 @@ const Car := preload("res://src/vehicles/car.gd")
 const CarVisual := preload("res://src/vehicles/car_visual.gd")
 const CarSchema := preload("res://src/vehicles/car_schema.gd")
 const ChaseCamera := preload("res://src/camera/chase_camera.gd")
+const FootCamera := preload("res://src/camera/foot_camera.gd")
 const Player := preload("res://src/core/player.gd")
+const Walker := preload("res://src/foot/walker.gd")
+const Figure := preload("res://src/foot/figure.gd")
+const FootSchema := preload("res://src/foot/foot_schema.gd")
+const Arsenal := preload("res://src/weapons/arsenal.gd")
+const Ballistics := preload("res://src/weapons/ballistics.gd")
+const Impacts := preload("res://src/weapons/impacts.gd")
+const WeaponSchema := preload("res://src/weapons/weapon_schema.gd")
+const FiringRange := preload("res://src/world/firing_range.gd")
+const FootAudio := preload("res://src/audio/foot_audio.gd")
 const Hud := preload("res://src/ui/hud.gd")
 const DebugPanel := preload("res://src/ui/debug_panel.gd")
 const PauseMenu := preload("res://src/ui/pause_menu.gd")
@@ -26,8 +38,19 @@ const WARDEN_MODEL := "res://assets/vehicles/warden/warden.glb"
 
 var world: Node3D = null
 var car: RigidBody3D = null
+## The chase camera, behind the vehicle.
 var camera: Camera3D = null
+## The camera over the shoulder when on foot.
+var foot_camera: Camera3D = null
 var player: Node = null
+## The player's own body, what it carries, and what you see of it.
+var walker: CharacterBody3D = null
+var arsenal: Node = null
+var figure: Node3D = null
+var ballistics: Node3D = null
+var impacts: Node3D = null
+## Targets to try the weapons on.
+var firing_range: Node3D = null
 var hud: CanvasLayer = null
 var debug_panel: CanvasLayer = null
 var pause_menu: CanvasLayer = null
@@ -60,10 +83,50 @@ func _ready() -> void:
 	camera.make_current()
 	car.connect(&"impact", func(strength: float, _where: Vector3) -> void: camera.call(&"jolt", strength))
 
+	# Every shot in the air, and what each leaves where it lands.
+	ballistics = Ballistics.new()
+	ballistics.name = "Ballistics"
+	add_child(ballistics)
+	impacts = Impacts.new()
+	impacts.name = "Impacts"
+	add_child(impacts)
+	impacts.call(&"watch", ballistics)
+
+	# The player's own body. It sits out of the world until they get out of the car.
+	walker = Walker.new()
+	walker.name = "Walker"
+	add_child(walker)
+	arsenal = Arsenal.new()
+	arsenal.name = "Arsenal"
+	walker.add_child(arsenal)
+	arsenal.call(&"stock", walker, ballistics)
+	figure = Figure.new()
+	figure.name = "Figure"
+	walker.add_child(figure)
+	figure.call(&"setup", walker, arsenal)
+	foot_camera = FootCamera.new()
+	foot_camera.name = "FootCamera"
+	add_child(foot_camera)
+	foot_camera.call(&"follow", walker)
+	arsenal.set(&"view", Callable(foot_camera, &"view"))
+	arsenal.connect(&"shot", func(weapon: RefCounted, _muzzle: Vector3, _direction: Vector3) -> void:
+		foot_camera.call(&"jolt", float((weapon.get(&"params") as Dictionary)["shake"])))
+
+	firing_range = FiringRange.new()
+	firing_range.name = "FiringRange"
+	add_child(firing_range)
+	firing_range.call(&"connect_to", ballistics, impacts)
+	if bool(world.get(&"proving_ground")):
+		firing_range.call(&"build_on_proving_ground")
+	else:
+		firing_range.call(&"build_in_soho")
+
 	player = Player.new()
 	player.name = "Player"
 	add_child(player)
 	player.call(&"take", car, &"car")
+	player.call(&"take_body", walker, arsenal)
+	player.connect(&"on_foot_changed", _on_foot_changed)
 
 	# Sound is made from arithmetic at start-up; there is no point when nothing can play it.
 	if DisplayServer.get_name() != "headless":
@@ -74,16 +137,26 @@ func _ready() -> void:
 		var ambience: Node = Ambience.new()
 		ambience.name = "Ambience"
 		add_child(ambience)
+		var foot_sound: Node = FootAudio.new()
+		foot_sound.name = "FootSound"
+		walker.add_child(foot_sound)
+		foot_sound.call(&"attach", walker, arsenal, figure.get(&"weapon_view"), impacts)
 
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
 	hud.call(&"watch", car, world.get(&"map"))
+	hud.call(&"watch_foot", player, walker, arsenal)
 
 	debug_panel = DebugPanel.new()
 	debug_panel.name = "HandlingPanel"
 	add_child(debug_panel)
 	debug_panel.call(&"show_vehicle", car, CarSchema.entries(), CarSchema.VEHICLE)
+	debug_panel.call(&"add_subject", walker, FootSchema.entries(), FootSchema.VEHICLE, &"foot")
+	for weapon: RefCounted in arsenal.get(&"weapons"):
+		var key: String = str(weapon.get(&"key"))
+		debug_panel.call(&"add_subject", weapon, WeaponSchema.entries(key), key, &"weapon")
+	debug_panel.call(&"watch_player", player, arsenal)
 	debug_panel.call(&"set_ground", bool(world.get(&"proving_ground")), MapData.has_soho())
 	debug_panel.connect(&"opened", _refresh_mouse)
 	debug_panel.connect(&"closed", _refresh_mouse)
@@ -97,7 +170,9 @@ func _ready() -> void:
 	pause_menu.connect(&"closed", _refresh_mouse)
 	pause_menu.connect(&"hints_requested", func() -> void: hud.call(&"show_hints"))
 	pause_menu.connect(&"restart_requested", restart)
-	pause_menu.connect(&"benchmark_requested", func() -> void: benchmark.call(&"start", self))
+	pause_menu.connect(&"benchmark_requested", func() -> void:
+		player.call(&"get_in", true)
+		benchmark.call(&"start", self))
 
 	benchmark = Benchmark.new()
 	benchmark.name = "Benchmark"
@@ -106,6 +181,11 @@ func _ready() -> void:
 	Game.settings_changed.connect(_apply_settings)
 	_apply_settings()
 	_refresh_mouse()
+
+	if args.has("--on-foot"):
+		# Give the car a moment to settle on its wheels before the door opens.
+		await get_tree().create_timer(0.6).timeout
+		player.call(&"get_out", true)
 
 	if args.has("--benchmark"):
 		for arg: String in args:
@@ -125,11 +205,32 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_viewport().set_input_as_handled()
 
 
-## Puts the vehicle back where the game starts.
+## Puts the vehicle back where the game starts, with the player in it.
 func restart() -> void:
+	player.call(&"get_in", true)
 	car.call(&"place", world.call(&"spawn_transform"))
 	car.call(&"repair")
+	impacts.call(&"clean", car)
 	camera.call(&"snap")
+
+
+## The player got out of the car or back into it: the other camera takes the picture.
+func _on_foot_changed(on_foot: bool) -> void:
+	if on_foot:
+		# They start out looking the way the chase camera was looking.
+		var ahead: Vector3 = -camera.global_basis.z
+		walker.set(&"look_yaw", atan2(ahead.x, -ahead.z))
+		walker.set(&"look_pitch", clampf(asin(clampf(ahead.y, -1.0, 1.0)), -0.5, 0.3))
+		foot_camera.call(&"snap")
+		foot_camera.call(&"take_over_from", camera)
+		foot_camera.make_current()
+	else:
+		camera.call(&"snap")
+		camera.call(&"take_over_from", foot_camera)
+		camera.make_current()
+	hud.call(&"set_on_foot", on_foot)
+	debug_panel.call(&"show_for_player")
+	_refresh_mouse()
 
 
 ## Changes between Soho and the proving ground. The scene is rebuilt from scratch.
@@ -143,11 +244,14 @@ func swap_ground() -> void:
 func _refresh_mouse() -> void:
 	var pointer: bool = debug_panel.visible or get_tree().paused or (benchmark != null and bool(benchmark.call(&"wants_pointer")))
 	camera.set(&"mouse_look_enabled", not pointer)
+	foot_camera.set(&"mouse_look_enabled", not pointer)
+	player.set(&"pointer_free", pointer)
 	if Game.unattended:
 		return
 	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE if pointer else Input.MOUSE_MODE_CAPTURED
 
 
 func _apply_settings() -> void:
-	camera.set(&"mouse_sensitivity", 0.0032 * float(Game.settings.get("mouse_sensitivity", 1.0)))
-	camera.set(&"invert_look_y", bool(Game.settings.get("invert_look", false)))
+	for each: Camera3D in [camera, foot_camera]:
+		each.set(&"mouse_sensitivity", 0.0032 * float(Game.settings.get("mouse_sensitivity", 1.0)))
+		each.set(&"invert_look_y", bool(Game.settings.get("invert_look", false)))

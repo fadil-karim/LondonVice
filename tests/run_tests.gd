@@ -1,14 +1,17 @@
 extends Node
-## Runs every vehicle's measured handling tests and checks them against the targets.
+## Runs every measured handling test (the car, moving on foot, the weapons) and checks the
+## numbers against the targets.
 ##
 ##   godot --headless --fixed-fps 120 res://tests/run_tests.tscn
 ##
-## Add `-- car` to run one vehicle. Exits 0 when every target is met, 1 otherwise, and
+## Add `-- car` (or `foot`, `weapons`) to run one of them. Exits 0 when every target is met, 1 otherwise, and
 ## writes the numbers to res://out/handling_report.json.
 
 const Track := preload("res://src/world/test_track.gd")
 const SUITES: Array = [
 	preload("res://tests/car_suite.gd"),
+	preload("res://tests/foot_suite.gd"),
+	preload("res://tests/weapons_suite.gd"),
 ]
 const TARGETS_PATH := "res://tests/handling_targets.json"
 const REPORT_PATH := "res://out/handling_report.json"

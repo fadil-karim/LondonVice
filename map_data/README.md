@@ -52,23 +52,30 @@ To add the LiDAR later, either
 
 1. run `python3 tools/map/fetch.py --force-lidar` (the service rate-limits;
    the script asks once per model and backs off), or
-2. download the 1 m **composite DSM** and **composite DTM** for tile
-   **TQ28SE** from <https://environment.data.gov.uk/DefraDataDownload/?Mode=survey> and put the
-   zips (or the `.tif`/`.asc` files inside them) into `map_data/raw/`.
-   File names must contain `dsm` or `dtm`. TQ28SE stops at easting 530000,
-   so the easternmost 20 m of the map (x > 510) has no LiDAR unless tile
-   TQ38SW is added too; there the ground is continued level and heights
-   stay on floor counts.
+2. download the tiles by hand from <https://environment.data.gov.uk/survey>:
+   draw a small box round Soho, pick **LIDAR Composite Last Return DSM** and
+   then **LIDAR Composite DTM** (newest year, 1 m) and take the links that end
+   in **TQ28se**. Put the zips (or the `.tif`/`.asc` files inside them) into
+   `map_data/raw/`. File names must contain `dsm` or `dtm`. TQ28SE stops at
+   easting 530000, so the easternmost 20 m of the map (x > 510) has no LiDAR
+   unless tile TQ38SW is added too; there the ground is continued level and
+   heights stay on floor counts. Mind the square: the page offers every tile
+   the box touches and every year a product was flown, and a tile for the
+   square next door looks just the same.
 
 Then run `tools/map/build_map.sh` again. Nothing else changes.
 
 If the tiles are on a computer that cannot hand them to the machine doing the
 build (a cloud session takes no files that size), `tools/map/send_tiles.sh`
 carries them through the repository. Run on the computer that has them, it
-pushes them in pieces to a branch of their own, `lidar-upload`, with a list
-of checksums; `tools/map/send_tiles.sh --receive` on the build machine puts
-them into `map_data/raw/` and checks every byte; `--done` deletes the branch
-again. That branch shares no history with the game and is never merged.
+finds the TQ28SE and TQ38SW tiles on the Desktop or in Downloads (a tile for
+any other square is left alone, with a line saying so), cuts them into pieces
+and pushes those one at a time to a branch of their own, `lidar-upload`, with
+a list of checksums last. A run that is interrupted carries on, the same day,
+from the piece that did not arrive. `tools/map/send_tiles.sh --receive` on
+the build machine puts the files into `map_data/raw/` and checks every byte;
+`--done` deletes the branch again. That branch shares no history with the
+game and is never merged.
 
 A full tile is about 100 MB per model, far too big for git. The script
 therefore runs `tools/map/crop_lidar.py` first, which cuts the tiles down to

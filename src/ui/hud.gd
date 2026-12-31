@@ -399,17 +399,20 @@ func _fill_hints() -> void:
 		["Handling panel", Inputs.prompt(&"debug_panel")],
 	]
 	if on_foot:
+		var weapons: String = Inputs.prompt(&"weapon_select")
 		rows = [
-			["Move", _move_keys()], ["Sprint", Inputs.prompt(&"sprint")], ["Jump", Inputs.prompt(&"jump")],
+			["Move", _move_keys()], ["Sprint", _sprint_keys()], ["Jump", Inputs.prompt(&"jump")],
 			["Aim", Inputs.prompt(&"aim")], ["Fire", Inputs.prompt(&"fire")], ["Reload", Inputs.prompt(&"reload")],
-			["Change weapon", _both(&"previous_weapon", &"next_weapon")], ["Pistol, rifle, shotgun", _three(&"weapon_1", &"weapon_2", &"weapon_3")], ["Put it away", Inputs.prompt(&"holster")],
-			["Get in", Inputs.prompt(&"swap_vehicle")], ["Walk", Inputs.prompt(&"walk_slowly")], ["Handling panel", Inputs.prompt(&"debug_panel")],
-			["Pause, controls", Inputs.prompt(&"pause")],
+			["Choose a weapon", "-" if weapons == "-" else "hold %s" % weapons], ["Draw, put away", "-" if weapons == "-" else "tap %s" % weapons], ["Next weapon", _both(&"previous_weapon", &"next_weapon")],
+			["Pistol, rifle, shotgun", _three(&"weapon_1", &"weapon_2", &"weapon_3")], ["Get in", Inputs.prompt(&"swap_vehicle")], ["Walk", Inputs.prompt(&"walk_slowly")],
+			["Handling panel", Inputs.prompt(&"debug_panel")], ["Pause, controls", Inputs.prompt(&"pause")],
 		]
+	# A control with nothing bound on this device is left off the list.
+	rows = rows.filter(func(row: Array) -> bool: return str(row[1]) != "-" and not str(row[1]).is_empty())
+	if rows.is_empty():
+		# A controller with nothing set from it yet: say where that is done, and with what.
+		rows = [["Pause, then Controls, to set this controller up", Inputs.binding_text(&"pause", Inputs.DEVICE_KEYS)]]
 	for row: Array in rows:
-		# A control with nothing bound on this device is left off the list.
-		if str(row[1]) == "-" or str(row[1]).is_empty():
-			continue
 		var key: Label = Kit.label(str(row[1]), Kit.SIZE_SMALL, Kit.ACCENT.lightened(0.25))
 		key.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 		_hint_grid.add_child(key)
@@ -425,6 +428,12 @@ func _move_keys() -> String:
 		if names.all(func(text: String) -> bool: return text.begins_with(stem)):
 			return stem
 	return " ".join(names)
+
+
+## What sprints. On a stick click it is one click and the stick held over, not a hold.
+func _sprint_keys() -> String:
+	var text: String = Inputs.prompt(&"sprint")
+	return "click %s" % text if Inputs.sprint_is_a_click() else text
 
 
 ## Three bindings in a row, or nothing if none of them is set on this device.
@@ -444,4 +453,6 @@ func _both(first: StringName, second: StringName) -> String:
 	for stem: String in ["Left stick", "Right stick", "D-pad"]:
 		if a.begins_with(stem) and b.begins_with(stem):
 			return stem
+	if a == "-" and b == "-":
+		return "-"
 	return "%s / %s" % [a, b]

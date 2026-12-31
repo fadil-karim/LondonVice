@@ -38,7 +38,9 @@ recognise the app: press *More info*, then *Run anyway*.
 
 ### Controls
 
-Everything can be changed in the pause menu under *Controls*.
+Everything can be changed in the pause menu under *Controls*. The controller
+column gives a PlayStation pad's name first and an Xbox pad's second; on screen
+the game uses the names of whichever controller is in your hands.
 
 | | Keyboard and mouse | Controller |
 | --- | --- | --- |
@@ -46,11 +48,11 @@ Everything can be changed in the pause menu under *Controls*.
 | Brake and reverse | S | L2 / LT |
 | Steer | A, D | left stick |
 | Handbrake | Space | Cross / A |
-| Horn | E | L3 |
+| Horn | E | L3 / LS (click the left stick) |
 | Headlights | H | Circle / B |
 | Indicators | Z, X | D-pad left, right |
 | Look around | mouse | right stick |
-| Look behind | C | R3 |
+| Look behind | C | R3 / RS (click the right stick) |
 | Back on the road | R | D-pad down |
 | Repair | T | D-pad up |
 | Get out (stop first) | F | Triangle / Y |
@@ -68,19 +70,80 @@ the proving ground it is twenty metres to the right of where the car starts.
 | --- | --- | --- |
 | Move | W, A, S, D | left stick |
 | Look | mouse | right stick |
-| Sprint | Shift | Cross / A |
+| Sprint | hold Shift | click L3 / LS, or hold it down |
 | Walk | Ctrl | ease the stick |
-| Jump | Space | Square / X |
+| Jump | Space | Cross / A |
 | Aim | right mouse button | L2 / LT |
 | Fire | left mouse button | R2 / RT |
 | Reload | R | Circle / B |
-| Change weapon | mouse wheel, or 1, 2, 3 | D-pad left, right |
-| Put the weapon away | H | D-pad down |
+| Choose a weapon | hold Tab, move the mouse, let go | hold L1 / LB, point the right stick, let go |
+| Draw it, put it away | tap Tab (H also puts it away) | tap L1 / LB |
+| Next, previous weapon | mouse wheel, or 1, 2, 3 | D-pad right, left |
 | Get in or out | F | Triangle / Y |
+
+One click of the left stick and the sprint carries on by itself. It ends when
+you ease the stick off, click again or bring a weapon up to aim.
+
+Holding the weapons button brings up a compass card with a plate for each thing
+you can carry, empty hands included. The world runs slowly while it is up, and
+does not stop. Point the needle and let go.
 
 The three weapons are made up for this game: the Arlberg P9 pistol, the Volkhov
 762 rifle and the Corvara S12 shotgun. Steel plates fall when hit and stand up
 again, the paper board keeps its holes, and the far gong rings.
+
+### Controllers
+
+A controller the system recognises works as soon as it is plugged in, by cable
+or without: PlayStation pads from the DualShock 3 to the DualSense and DualSense
+Edge, Xbox 360, Xbox One and Xbox Series pads, the Switch Pro controller and
+Joy-Cons, pads other makers build for those consoles, and the usual PC pads. The
+buttons are named on screen as they are on the controller in your hands, by
+where they sit: the bottom button jumps on all of them, whatever letter is
+printed on it. About 590 controllers are known by their USB numbers, so a
+PlayStation-style pad from another maker still reads Cross and Circle; one the
+table does not hold is told by its name, and failing that is named like an Xbox
+pad. With several plugged in, the one you touched last is the one in use. Pull
+out the one in use and the game pauses.
+
+*Controls* in the pause menu has three layouts for the controller. **Standard**
+is the table above. **Classic** sprints while the bottom button is held and
+jumps on the left one. **Left-handed** swaps the two sticks, the two triggers,
+the two shoulder buttons and the two stick clicks. Any single control can still
+be changed after choosing one.
+
+Something with buttons and axes that the system has no layout for (an old pad,
+a wheel, a flight stick) does nothing until it is set up, so a pedal at rest
+cannot hold the accelerator down. Pause, open *Controls*, press a button on it,
+then choose a control and press the button or move the stick for it. A trigger
+or pedal that rests at one end of its travel is read over the whole of it.
+
+Things to know:
+
+- **DualShock 3 on Windows.** Windows has no driver of its own for it. It needs
+  one such as [DsHidMini](https://github.com/nefarius/DsHidMini), or the game
+  started through Steam with PlayStation controller support switched on.
+- **Mac.** macOS itself supports the DualSense, the DualShock 4, Xbox One and
+  Series pads over Bluetooth and the Switch Pro controller. The controller
+  library has its own driver for the DualShock 3, switched on by default on a
+  Mac. A wired Xbox 360 pad depends on the system: it may need a driver, or not
+  work at all. None of that has been checked on a Mac.
+- **Linux** reads the DualShock 3 through its own driver.
+- **The first two PlayStations' pads** need a USB adaptor. If the system has a
+  layout for the adaptor, the pad works at once, with PlayStation names where
+  the adaptor says what it is and Xbox-style ones where it does not. If not, set
+  it up by pressing, as above.
+- **Steam.** Started through Steam with Steam Input on, the controller reaches
+  the game through Steam, and the names on screen may be Xbox ones whatever is
+  plugged in.
+- **A pad the game has wrong.** The controller library the engine uses (SDL)
+  reads a mapping from the `SDL_GAMECONTROLLERCONFIG` environment variable when
+  the game starts.
+- **Rumble, the DualSense's triggers and its touchpad** are not used yet.
+
+None of this has been tried on a real controller: the machine the game is built
+on has none. `tests/check_controls.tscn` plays it with made-up controllers of
+each kind, described to the game as the system describes real ones.
 
 ### The handling panel
 

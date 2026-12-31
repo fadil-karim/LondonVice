@@ -24,6 +24,25 @@ recordings and no music.
 No textures are downloaded: windows, paving and road paint are drawn by shaders
 written for this project.
 
+Which button does what follows the layout players of open-world games are used
+to, which is a convention and nobody's property. The card for choosing a weapon
+is our own drawing: a compass ring with a paper plate for each weapon, the
+picture on each cut from our own model, and its sounds generated like the rest.
+It works the way such selectors do (hold, point, let go) and copies no other
+game's screen, icons or sounds.
+
+## Controllers
+
+The game names the buttons of the controller in the player's hands. PlayStation,
+DualShock and DualSense are trade marks of Sony Interactive Entertainment; Xbox
+is a trade mark of Microsoft; Nintendo Switch and Joy-Con are trade marks of
+Nintendo. They are used only to say which controller is plugged in. The game is
+not made, licensed or endorsed by any of them.
+
+| What | Source | Licence | Used for |
+| --- | --- | --- | --- |
+| The USB numbers of about 590 controllers and the kind each one is | The controller list in [SDL](https://www.libsdl.org) (`src/joystick/controller_list.h`), © Valve Corporation | [zlib](https://www.libsdl.org/license.php) | `src/core/pad_ids.gd`, which tells the game whether a pad built by another maker is laid out like a PlayStation, an Xbox or a Nintendo one. It is an altered form of that list (numbers and kinds only, gathered into the game's own families), is marked as such, carries the list's notice, and is made by `tools/pads/make_ids.py` |
+
 ## Map data
 
 | What | Source | Licence | Used for |

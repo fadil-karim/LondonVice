@@ -41,6 +41,7 @@ const STAND_INS: Dictionary = {
 const POINTS: Array[String] = ["muzzle", "eject", "support", "sight_rear", "sight_front", "slide_back", "stock", "port"]
 
 static var _cache: Dictionary = {}
+static var _outlines: Dictionary = {}
 
 
 static func has_model(key: String) -> bool:
@@ -95,6 +96,52 @@ static func case_mesh(key: String) -> Mesh:
 	var mesh: Mesh = node.mesh if node != null else null
 	root.free()
 	return mesh
+
+
+## The weapon seen from its right side as a flat shape, to print on the screen: a mesh of
+## triangles in metres with the muzzle to the right and up being up the screen (so y runs
+## downwards, as it does on a screen), and `rect`, the box it fills. It is cut from the
+## model itself, so whatever the model becomes, its picture follows.
+static func outline(key: String) -> Dictionary:
+	if _outlines.has(key):
+		return _outlines[key]
+	var root: Node3D = build(key)
+	var flat: PackedVector2Array = PackedVector2Array()
+	var todo: Array[Node] = [root]
+	while not todo.is_empty():
+		var node: Node = todo.pop_back()
+		todo.append_array(node.get_children())
+		var part: MeshInstance3D = node as MeshInstance3D
+		# The spent case lies loose in the model, to be thrown out when a shot is fired.
+		if part == null or part.mesh == null or part.name == &"case":
+			continue
+		var xf: Transform3D = Transform3D.IDENTITY
+		var at: Node = part
+		while at != null and at != root:
+			if at is Node3D:
+				xf = (at as Node3D).transform * xf
+			at = at.get_parent()
+		for surface: int in part.mesh.get_surface_count():
+			var arrays: Array = part.mesh.surface_get_arrays(surface)
+			var points: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			var order: Variant = arrays[Mesh.ARRAY_INDEX]
+			var count: int = (order as PackedInt32Array).size() if order is PackedInt32Array else points.size()
+			for i: int in count:
+				var point: Vector3 = xf * points[(order as PackedInt32Array)[i] if order is PackedInt32Array else i]
+				flat.append(Vector2(-point.z, -point.y))
+	root.free()
+	var rect: Rect2 = Rect2(flat[0], Vector2.ZERO) if not flat.is_empty() else Rect2()
+	for point: Vector2 in flat:
+		rect = rect.expand(point)
+	var mesh: ArrayMesh = ArrayMesh.new()
+	if flat.size() >= 3:
+		var arrays: Array = []
+		arrays.resize(Mesh.ARRAY_MAX)
+		arrays[Mesh.ARRAY_VERTEX] = flat
+		mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	var out: Dictionary = {"mesh": mesh, "rect": rect, "triangles": flat.size() / 3}
+	_outlines[key] = out
+	return out
 
 
 ## Where a node sits relative to the top of its model, without needing the scene tree.

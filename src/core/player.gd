@@ -18,6 +18,9 @@ const DOOR_SPOTS: Array[Vector3] = [
 ]
 ## How close to the vehicle they have to be to get in: sideways and lengthways, metres.
 const REACH := Vector2(2.3, 3.4)
+## The weapons button held for this many ticks brings up the selector. Let go sooner and it
+## was a tap, which puts the weapon away or brings the last one back out.
+const SELECT_HOLD_TICKS := 22
 const LAYER_WORLD := 1
 const LAYER_PROPS := 2
 
@@ -33,6 +36,10 @@ var arsenal: Node = null
 var on_foot: bool = false
 ## True while the mouse is a pointer for a panel: its buttons do not fire or aim.
 var pointer_free: bool = false
+## The card for choosing what to carry, once there is one.
+var selector: Node = null
+
+var _select_ticks: int = 0
 
 
 func take(body: RigidBody3D, vehicle_kind: StringName) -> void:
@@ -84,6 +91,7 @@ func get_in(from_anywhere: bool = false) -> bool:
 		return false
 	if not from_anywhere and not can_get_in():
 		return false
+	_drop_selector()
 	if arsenal != null:
 		arsenal.call(&"take", null, true)
 	walker.call(&"set_seated", true)
@@ -95,14 +103,17 @@ func get_in(from_anywhere: bool = false) -> bool:
 
 func _physics_process(_dt: float) -> void:
 	if hands_off:
+		_drop_selector()
 		return
 	if on_foot:
 		if walker == null:
 			return
 		var asked: RefCounted = walker.get(&"controls")
 		if not driving:
+			_drop_selector()
 			asked.call(&"clear")
 			return
+		_weapons_button()
 		Inputs.read_walking(asked, not pointer_free)
 		return
 	if vehicle == null or not is_instance_valid(vehicle):
@@ -136,12 +147,42 @@ func _unhandled_input(event: InputEvent) -> void:
 		get_out()
 
 
+## The weapons button, read once a tick: a tap puts the weapon away or brings it back, a
+## hold brings up the selector and letting go takes what it points at. It is read as held
+## or not, never from the press and the release, so one that happens while a menu has the
+## game cannot be missed.
+func _weapons_button() -> void:
+	if arsenal == null:
+		return
+	if Input.is_action_pressed(&"weapon_select") and not pointer_free:
+		_select_ticks += 1
+		if _select_ticks == SELECT_HOLD_TICKS and selector != null:
+			selector.call(&"open")
+		return
+	if _select_ticks > 0:
+		if selector != null and bool(selector.call(&"is_open")):
+			selector.call(&"close", true)
+		elif _select_ticks < SELECT_HOLD_TICKS:
+			arsenal.call(&"holster")
+	_select_ticks = 0
+
+
+## Puts the selector away without taking anything from it.
+func _drop_selector() -> void:
+	_select_ticks = 0
+	if selector != null and bool(selector.call(&"is_open")):
+		selector.call(&"close", false)
+
+
 func _on_foot_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"swap_vehicle"):
 		if not get_in():
 			Game.say("Too far from the car")
 		return
 	if arsenal == null:
+		return
+	# While the selector is up, the other weapon buttons wait.
+	if selector != null and bool(selector.call(&"is_open")):
 		return
 	# A wheel or a click with the pointer free belongs to the panel under it.
 	if pointer_free and event is InputEventMouseButton:

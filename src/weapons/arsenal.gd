@@ -132,12 +132,16 @@ func select(index: int) -> void:
 		take(weapons[index])
 
 
+## What is in hand, or on its way there: a weapon, or null for empty hands.
+func held() -> RefCounted:
+	return _next if _changing else current
+
+
 ## The next weapon round (+1) or the one before (-1).
 func cycle(step: int) -> void:
 	if weapons.is_empty():
 		return
-	var held: RefCounted = _next if _changing else current
-	var index: int = weapons.find(held)
+	var index: int = weapons.find(held())
 	if index < 0:
 		# Empty hands: the last one used comes back out, or the first of them.
 		take(_last if _last != null else weapons[0 if step > 0 else weapons.size() - 1])
@@ -147,8 +151,7 @@ func cycle(step: int) -> void:
 
 ## Puts the weapon away, or brings the last one out again.
 func holster() -> void:
-	var held: RefCounted = _next if _changing else current
-	if held != null:
+	if held() != null:
 		take(null)
 	elif _last != null:
 		take(_last)

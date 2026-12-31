@@ -22,6 +22,12 @@ const PAGE_SETTINGS := "settings"
 const PAGE_CREDITS := "credits"
 const PANEL_WIDTH := 860.0
 const SCALES: Array = [[0.0, "Automatic (about 1080 lines)"], [0.5, "50%"], [0.67, "67%"], [0.75, "75%"], [0.85, "85%"], [1.0, "100% (sharpest)"]]
+## What each controller layout is, in the order `Inputs.LAYOUTS` lists them.
+const LAYOUT_NOTES: Array[String] = [
+	"Standard: on foot, click the left stick to sprint and press the bottom button to jump. Every controller binding is back to this layout.",
+	"Classic: on foot, hold the bottom button to sprint and press the left one to jump. Every controller binding is now this layout.",
+	"Left-handed: the two sticks, the two triggers, the two shoulder buttons and the two stick clicks change sides. Every controller binding is now this layout.",
+]
 
 var _root: Control = null
 var _title: Label = null
@@ -32,6 +38,11 @@ var _bind_buttons: Dictionary = {}
 var _capture_action: StringName = &""
 var _capture_slot: StringName = &""
 var _capture_time: float = 0.0
+## The line on the controls page that says which controller is in use, and which of the
+## two sets of controller bindings that page is showing.
+var _pad_line: Label = null
+var _pad_slot: StringName = &""
+var _layout_pick: OptionButton = null
 
 
 func _ready() -> void:
@@ -40,7 +51,8 @@ func _ready() -> void:
 	visible = false
 	_build()
 	Inputs.bindings_changed.connect(_refresh_bindings)
-	Inputs.device_changed.connect(func(_device: StringName, _style: StringName) -> void: _refresh_bindings())
+	Inputs.device_changed.connect(func(_device: StringName, _family: StringName) -> void: _on_device_changed())
+	Inputs.pad_changed.connect(func(_title: String, _connected: bool, _in_use: bool, _known: bool) -> void: _on_device_changed())
 
 
 func is_open() -> bool:
@@ -108,11 +120,10 @@ func _capture(event: InputEvent) -> void:
 	if event is InputEventKey and (event as InputEventKey).pressed and (event as InputEventKey).physical_keycode == KEY_ESCAPE:
 		_end_capture("Left as it was.")
 		return
-	# Ignore the press that started this, and a stick still coming back to rest.
-	if _capture_time < 0.3:
-		return
+	# Every event is looked at, so that where an axis rests is known from the first of them.
 	var binding: Dictionary = Inputs.binding_from_event(event, _capture_slot)
-	if binding.is_empty():
+	# Ignore the press that started this, and a stick still coming back to rest.
+	if _capture_time < 0.3 or binding.is_empty():
 		return
 	var action: StringName = _capture_action
 	var displaced: StringName = Inputs.rebind(action, _capture_slot, binding)
@@ -133,6 +144,21 @@ func _refresh_bindings() -> void:
 		var button: Button = _bind_buttons[key]
 		if is_instance_valid(button) and not (key[0] == _capture_action and key[1] == _capture_slot):
 			button.text = Inputs.binding_text(key[0], key[1])
+	if _pad_line != null and is_instance_valid(_pad_line):
+		_pad_line.text = Inputs.pad_line()
+	if _layout_pick != null and is_instance_valid(_layout_pick):
+		for i: int in Inputs.LAYOUTS.size():
+			if Inputs.LAYOUTS[i][0] == Inputs.layout:
+				_layout_pick.selected = i
+
+
+## A different device is in the player's hands, or a controller came or went. The names
+## on the page change, and the page itself if the new controller goes by the other set.
+func _on_device_changed() -> void:
+	if visible and _page == PAGE_CONTROLS and Inputs.pad_slot() != _pad_slot:
+		_show(PAGE_CONTROLS)
+	else:
+		_refresh_bindings()
 
 
 # --- Pages -------------------------------------------------------------------------------
@@ -160,7 +186,14 @@ func _show(page: String) -> void:
 			_title.text = "Credits"
 			first = _credits_page()
 	if first != null:
-		first.grab_focus.call_deferred()
+		_focus.call_deferred(first)
+
+
+## Gives the keyboard and the controller a place to start from on a page, once it is laid
+## out. The page may have been replaced again by then.
+func _focus(control: Control) -> void:
+	if is_instance_valid(control) and control.is_inside_tree() and visible:
+		control.grab_focus()
 
 
 func _menu_page() -> Control:
@@ -184,8 +217,24 @@ func _menu_page() -> Control:
 
 func _controls_page() -> Control:
 	var back: Button = _wide_button("Back", _show.bind(PAGE_MENU))
+	_pad_slot = Inputs.pad_slot()
+	_pad_line = Kit.label(Inputs.pad_line(), Kit.SIZE_SMALL, Kit.TEXT_DIM)
+	_pad_line.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_pad_line.custom_minimum_size = Vector2(PANEL_WIDTH - 60.0, 0.0)
+	_body.add_child(_pad_line)
+	if _pad_slot == Inputs.DEVICE_PAD:
+		# A layout is a whole set of controller bindings, for a controller with a layout.
+		var names: Array = []
+		var current: int = 0
+		for i: int in Inputs.LAYOUTS.size():
+			names.append(Inputs.LAYOUTS[i][1])
+			if Inputs.LAYOUTS[i][0] == Inputs.layout:
+				current = i
+		_layout_pick = _choice("Controller layout", names, current, func(index: int) -> void:
+			Inputs.use_layout(Inputs.LAYOUTS[index][0])
+			_note.text = LAYOUT_NOTES[index])
 	var scroll: ScrollContainer = ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0.0, 560.0)
+	scroll.custom_minimum_size = Vector2(0.0, 500.0)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	scroll.follow_focus = true
 	_body.add_child(scroll)
@@ -213,7 +262,7 @@ func _controls_page() -> Control:
 			name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 			row.add_child(name_label)
 			var id: StringName = action["id"]
-			for slot: StringName in [Inputs.DEVICE_KEYS, Inputs.DEVICE_PAD]:
+			for slot: StringName in [Inputs.DEVICE_KEYS, _pad_slot]:
 				var button: Button = Kit.button(Inputs.binding_text(id, slot))
 				button.custom_minimum_size = Vector2(250.0, 0.0)
 				button.clip_text = true
@@ -303,7 +352,7 @@ func _toggle(text: String, key: String) -> void:
 	check.toggled.connect(func(on: bool) -> void: Game.set_setting(key, on))
 
 
-func _choice(text: String, names: Array, selected: int, on_pick: Callable) -> void:
+func _choice(text: String, names: Array, selected: int, on_pick: Callable) -> OptionButton:
 	var row: HBoxContainer = _row(text)
 	var option: OptionButton = OptionButton.new()
 	for item: String in names:
@@ -312,6 +361,7 @@ func _choice(text: String, names: Array, selected: int, on_pick: Callable) -> vo
 	option.custom_minimum_size = Vector2(320.0, 0.0)
 	option.item_selected.connect(on_pick)
 	row.add_child(option)
+	return option
 
 
 func _slider(text: String, lo: float, hi: float, step: float, value: float, on_change: Callable) -> void:

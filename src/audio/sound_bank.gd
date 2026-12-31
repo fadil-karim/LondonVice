@@ -176,6 +176,33 @@ static func tick(high: bool) -> AudioStreamWAV:
 	return stream
 
 
+## The weapon selector, which is a card of paper: `open` is it sliding up, `point` the
+## needle coming to rest on a plate, `take` a soft stamp as the choice is made.
+static func card(kind: String) -> AudioStreamWAV:
+	var key: String = "card_" + kind
+	if _cache.has(key):
+		return _cache[key]
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 700 + kind.hash() % 97
+	var seconds: float = {"open": 0.2, "point": 0.06, "take": 0.14}.get(kind, 0.1)
+	var buffer: PackedFloat32Array = PackedFloat32Array()
+	buffer.resize(roundi(float(RATE) * seconds))
+	match kind:
+		"open":
+			_add_scrape(buffer, 0, rng, 0.17, 0.8, 0.42)
+			_add_burst(buffer, roundi(float(RATE) * 0.12), rng, 0.25, 0.012, 0.5, 0.6)
+		"point":
+			_add_burst(buffer, 0, rng, 0.7, 0.004, 0.55, 0.8)
+			_add_partials(buffer, 0, [[1450.0, 0.35, 0.006], [2900.0, 0.12, 0.004]], 1.0)
+		_:
+			_add_thud(buffer, 0, 210.0, 95.0, 0.022, 0.9)
+			_add_burst(buffer, 0, rng, 0.45, 0.008, 0.4, 0.5)
+	_fade_out(buffer, seconds * 0.4)
+	var stream: AudioStreamWAV = _to_stream(buffer, false, 0.5)
+	_cache[key] = stream
+	return stream
+
+
 ## Something hit something: a dull thump, with crunch on top for a hard one.
 static func knock(hard: bool) -> AudioStreamWAV:
 	var key: String = "knock_hard" if hard else "knock_soft"

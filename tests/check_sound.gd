@@ -43,6 +43,8 @@ func _ready() -> void:
 	for kind: String in ["hard", "soft", "wet"]:
 		for variant: int in 4:
 			sounds.append(["step, %s %d" % [kind, variant + 1], Bank.step(kind, variant)])
+	for kind: String in ["open", "point", "take"]:
+		sounds.append(["selector: %s" % kind, Bank.card(kind)])
 	var failures: int = 0
 	print("%-22s %7s %7s %7s %11s  %s" % ["sound", "secs", "peak", "level", "seam", "verdict"])
 	for entry: Array in sounds:

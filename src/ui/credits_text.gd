@@ -20,6 +20,10 @@ static func full_text() -> String:
 	else:
 		lines.append("Building heights in this build are estimated from the number of floors recorded in OpenStreetMap. Surveyed heights (Environment Agency LIDAR, Open Government Licence v3.0) will replace them and will be credited here.")
 	lines.append("")
+	lines.append("CONTROLLERS")
+	lines.append("The game names the buttons of the controller in your hands. PlayStation, DualShock and DualSense are trade marks of Sony Interactive Entertainment; Xbox is a trade mark of Microsoft; Nintendo Switch and Joy-Con are trade marks of Nintendo. They are used only to say which controller is plugged in. The game is not made, licensed or endorsed by any of them.")
+	lines.append("Which controller is which is told from a table of USB numbers made from the controller list in SDL, © Valve Corporation, offered under the zlib licence. The table is an altered form of that list.")
+	lines.append("")
 	lines.append("ENGINE")
 	lines.append("This game uses Godot Engine, available under the following licence:")
 	lines.append("")

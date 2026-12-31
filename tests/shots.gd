@@ -208,6 +208,24 @@ func _run() -> void:
 			menu.call(&"_show", "controls")
 			await _wait(0.3)
 			await _shot("menu_controls")
+			# The controls page as it reads with each kind of controller in hand.
+			var pads: Array = [
+				["dualsense", "PS5 Controller", 0x054C, 0x0CE6, true],
+				["dualshock3", "PS3 Controller", 0x054C, 0x0268, true],
+				["xbox", "Xbox Series X Controller", 0x045E, 0x0B12, true],
+				["switch", "Nintendo Switch Pro Controller", 0x057E, 0x2009, true],
+				# Another maker's pad for a PlayStation, known only by its USB numbers.
+				["other_maker", "HORIPAD 4 FPS Plus", 0x0F0D, 0x0066, true],
+				["unrecognised", "Twin USB Joystick", 0x0810, 0x0001, false],
+			]
+			for i: int in pads.size():
+				_plug_in(i, pads[i][1], pads[i][2], pads[i][3], pads[i][4])
+				_pad_button(i, JOY_BUTTON_MISC1, true)
+				_pad_button(i, JOY_BUTTON_MISC1, false)
+				await _wait(0.3)
+				await _shot("menu_controls_%s" % pads[i][0])
+			for i: int in pads.size():
+				Input.joy_connection_changed.emit(i, false)
 			menu.call(&"_show", "settings")
 			await _wait(0.3)
 			await _shot("menu_settings")
@@ -374,6 +392,59 @@ func _run() -> void:
 			eye.look_at(point.origin + forward * 25.0, Vector3.UP)
 			await _frames(4)
 			await _shot("range_overview")
+		"selector":
+			# Choosing a weapon, as someone holding a DualSense sees it, and then with keys.
+			# The buttons are pressed for real here, so the player is left to read them.
+			await _get_out()
+			player.set_physics_process(true)
+			arsenal.call(&"select", 0)
+			await _wait(1.4)
+			_plug_in(0, "PS5 Controller", 0x054C, 0x0CE6, true)
+			_pad_button(0, JOY_BUTTON_MISC1, true)
+			_pad_button(0, JOY_BUTTON_MISC1, false)
+			main.get(&"hud").call(&"show_hints")
+			await _wait(0.4)
+			await _shot("selector_hints_dualsense")
+			var card: CanvasLayer = main.get(&"selector")
+			_pad_button(0, JOY_BUTTON_LEFT_SHOULDER, true)
+			await _wait(0.6)
+			await _shot("selector_open")
+			for way: Array in [["rifle", JOY_AXIS_RIGHT_Y, -1.0], ["shotgun", JOY_AXIS_RIGHT_X, 1.0], ["empty", JOY_AXIS_RIGHT_Y, 1.0]]:
+				_pad_axis(0, way[1], way[2])
+				await _wait(0.4)
+				await _shot("selector_%s" % way[0])
+				_pad_axis(0, way[1], 0.0)
+			_pad_axis(0, JOY_AXIS_RIGHT_Y, -1.0)
+			await _wait(0.3)
+			# Part way up, as it is for a moment while it opens and closes.
+			_pad_button(0, JOY_BUTTON_LEFT_SHOULDER, false)
+			await _frames(3)
+			await _shot("selector_closing")
+			_pad_axis(0, JOY_AXIS_RIGHT_Y, 0.0)
+			await _wait(1.6)
+			await _shot("selector_taken")
+			# With the keyboard in hand the words under the card change.
+			var key: InputEventKey = InputEventKey.new()
+			key.physical_keycode = KEY_TAB
+			key.pressed = true
+			Input.parse_input_event(key)
+			await _wait(0.6)
+			var moved: InputEventMouseMotion = InputEventMouseMotion.new()
+			moved.relative = Vector2(-200.0, 20.0)
+			moved.screen_relative = moved.relative
+			Input.parse_input_event(moved)
+			await _wait(0.4)
+			await _shot("selector_keys")
+			key = InputEventKey.new()
+			key.physical_keycode = KEY_TAB
+			key.pressed = false
+			Input.parse_input_event(key)
+			await _wait(1.4)
+			main.get(&"hud").call(&"show_hints")
+			await _wait(0.3)
+			await _shot("selector_hints_keys")
+			print("selector: card open %s, in hand %s" % [card.call(&"is_open"), arsenal.get(&"current").get(&"key") if arsenal.get(&"current") != null else "nothing"])
+			player.set_physics_process(false)
 		"foot":
 			# What the player sees on foot: getting out, looking round, the prompts.
 			await _wait(1.0)
@@ -410,6 +481,31 @@ func _run() -> void:
 		_:
 			await _wait(1.0)
 			await _shot(plan)
+
+
+## Describes a controller to the input layer as the system would, and plugs it in.
+func _plug_in(pad: int, pad_name: String, vendor: int, product: int, known: bool) -> void:
+	# A window that is not in front is not sent controller presses; this one may not be.
+	Input.ignore_joypad_on_unfocused_application = false
+	Inputs.pretend_pad(pad, pad_name, vendor, product, known)
+	Input.joy_connection_changed.emit(pad, true)
+
+
+func _pad_button(pad: int, button: int, down: bool) -> void:
+	var event: InputEventJoypadButton = InputEventJoypadButton.new()
+	event.device = pad
+	event.button_index = button as JoyButton
+	event.pressed = down
+	event.pressure = 1.0 if down else 0.0
+	Input.parse_input_event(event)
+
+
+func _pad_axis(pad: int, axis: int, value: float) -> void:
+	var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
+	event.device = pad
+	event.axis = axis as JoyAxis
+	event.axis_value = value
+	Input.parse_input_event(event)
 
 
 func _controls(throttle: float, brake: float, steer: float) -> void:

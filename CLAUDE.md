@@ -43,7 +43,25 @@ being hurt and story missions still wait for later.
   `class_name` anywhere, so several Godot processes can work on the project at
   once without fighting over the class cache.
 - One input layer (`src/core/inputs.gd`) serves every vehicle, and every control
-  can be rebound.
+  can be rebound. Each control has three sets of bindings: keys, controller, and
+  a third for controllers the system has no layout for. The first two go through
+  the engine's input map. The third is read by the game itself and is empty until
+  the player sets it by pressing, so a pedal or a flight stick at rest can never
+  hold a control down. `src/core/pads.gd` says which family a controller belongs
+  to (PlayStation 3, 4 or 5, Xbox 360, Xbox, Nintendo, other) from its USB ids
+  and its name, and so what its buttons are called on screen. The ids are looked
+  up in `src/core/pad_ids.gd`, which `tools/pads/make_ids.py` makes from the
+  controller list in SDL (zlib licence, credited in `CREDITS.md`): never edit it
+  by hand. Buttons are bound by where they sit, never by the letter printed on
+  them. The system can report a controller's serial number: never read, store,
+  log or show it.
+- Choosing a weapon (`src/ui/weapon_selector.gd`) is held, pointed and let go,
+  as players expect, and drawn as our own thing: a compass card with a plate for
+  each weapon, its picture cut from that weapon's own model. Another game's
+  wheel is a reference for how it works and never for how it looks or sounds.
+  The world slows while it is up (`Engine.time_scale`); the number of physics
+  ticks a second does not change, so anything timed against the player's hands
+  is counted in ticks, and anything drawn divides its delta by the time scale.
 - Handling numbers live in one JSON file per vehicle under `handling/`, described
   by a schema (`src/vehicles/car_schema.gd`) that also feeds the in-game panel.
 - All sound is generated in code (`src/audio/sound_bank.gd`). No recordings.
@@ -131,14 +149,21 @@ to handling, physics or the map, run all of these (commands in `README.md`):
 - `tests/check_sound.tscn`: after any change to the sound.
 - `tests/check_controls.tscn`: the on-foot part played through real key, mouse
   and controller presses. The suites above set what the body is asked to do
-  directly, so only this one finds a control that reaches nothing. Run it
-  after any change to the input layer, the player or the bindings.
+  directly, so only this one finds a control that reaches nothing. It also
+  describes a controller of each family to the game as the system would, plugs
+  them in and pulls them out, chooses weapons with the selector, sets up a
+  controller the system does not recognise, tries each layout and reads
+  bindings saved by earlier releases. It keeps its bindings in a file of its
+  own, never the player's. Run it after any change to the input layer, the
+  player, the bindings, the selector or the controls page.
 - `tests/shots.tscn`: screenshots from street level and above. Look at them, and
   compare the top-down atlas with OpenStreetMap. Plans `car` and `lamps` show
   the car and every lamp close up. On foot: `figure` (walk, jog and sprint a
   stride at a time), `moves`, `settle` (stopping and turning), `weapons` (each
   one carried, aimed, fired and reloaded from every side), `range` and `foot`.
-  A pose can measure right and still look wrong, so look.
+  A pose can measure right and still look wrong, so look. Plan `selector` is
+  the weapon selector with a controller and with keys, and `menu` includes the
+  controls page as it reads for each kind of controller.
 
 Frame rate cannot be measured on a machine without a graphics card. The game has
 its own test (pause menu, *Measure the frame rate*) for the owner's machines.
@@ -177,3 +202,4 @@ owner-supplied records: never edit, reformat, trim or regenerate them.
 | v1.1 | 2026-12-27 | 1 | The Warden gets a body of its own |
 | v1.2 | 2026-12-30 | 2 | Out of the car and onto the range |
 | v1.3 | 2026-12-31 | 3 | Soho gets its real hills and rooftops |
+| v1.4 | 2026-12-31 | 4 | Any controller in hand, and a weapon compass |

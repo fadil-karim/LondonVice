@@ -27,6 +27,7 @@ const WeaponSchema := preload("res://src/weapons/weapon_schema.gd")
 const FiringRange := preload("res://src/world/firing_range.gd")
 const FootAudio := preload("res://src/audio/foot_audio.gd")
 const Hud := preload("res://src/ui/hud.gd")
+const WeaponSelector := preload("res://src/ui/weapon_selector.gd")
 const DebugPanel := preload("res://src/ui/debug_panel.gd")
 const PauseMenu := preload("res://src/ui/pause_menu.gd")
 const CarAudio := preload("res://src/audio/car_audio.gd")
@@ -52,6 +53,8 @@ var impacts: Node3D = null
 ## Targets to try the weapons on.
 var firing_range: Node3D = null
 var hud: CanvasLayer = null
+## The card for choosing what to carry.
+var selector: CanvasLayer = null
 var debug_panel: CanvasLayer = null
 var pause_menu: CanvasLayer = null
 var benchmark: CanvasLayer = null
@@ -148,6 +151,12 @@ func _ready() -> void:
 	hud.call(&"watch", car, world.get(&"map"))
 	hud.call(&"watch_foot", player, walker, arsenal)
 
+	selector = WeaponSelector.new()
+	selector.name = "WeaponSelector"
+	add_child(selector)
+	selector.set(&"arsenal", arsenal)
+	player.set(&"selector", selector)
+
 	debug_panel = DebugPanel.new()
 	debug_panel.name = "HandlingPanel"
 	add_child(debug_panel)
@@ -178,6 +187,7 @@ func _ready() -> void:
 	benchmark.name = "Benchmark"
 	add_child(benchmark)
 
+	Inputs.pad_changed.connect(_on_pad_changed)
 	Game.settings_changed.connect(_apply_settings)
 	_apply_settings()
 	_refresh_mouse()
@@ -231,6 +241,18 @@ func _on_foot_changed(on_foot: bool) -> void:
 	hud.call(&"set_on_foot", on_foot)
 	debug_panel.call(&"show_for_player")
 	_refresh_mouse()
+
+
+## A controller was plugged in or taken away. Losing the one in the player's hands stops
+## the game, so the car does not carry on by itself while they find the cable.
+func _on_pad_changed(title: String, connected: bool, in_use: bool, known: bool) -> void:
+	if connected:
+		Game.say("%s connected" % title if known else "%s connected. Set it up under Controls in the pause menu." % title)
+		return
+	Game.say("%s disconnected" % title)
+	# Not during the frame-rate test, which is driving by itself and must not be stopped.
+	if in_use and not bool(player.get(&"hands_off")) and not bool(pause_menu.call(&"is_open")):
+		pause_menu.call(&"open")
 
 
 ## Changes between Soho and the proving ground. The scene is rebuilt from scratch.

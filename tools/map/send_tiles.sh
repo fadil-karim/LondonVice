@@ -3,7 +3,7 @@
 # cannot be given big files any other way.
 #
 #   bash send_tiles.sh [FILE...]   send the files named; with none named, the TQ28SE and
-#                                  TQ38SW tiles found in your Downloads folder
+#                                  TQ38SW tiles found on your Desktop or in Downloads
 #   bash send_tiles.sh --receive   fetch what was sent into map_data/raw/ and check it
 #                                  (run inside a checkout of the repository)
 #   bash send_tiles.sh --done      delete the branch again once the tiles have arrived
@@ -158,26 +158,27 @@ fi
 
 if [ "${#files[@]}" -eq 0 ]; then
 	# The zips as downloaded; failing that, tiles a browser has already unpacked into a folder.
+	# The tile's name may be in the file's own name or in its folder's.
 	while IFS= read -r found; do
 		files+=("$found")
-	done < <(find "$HOME/Downloads" -maxdepth 1 -type f \
-		\( -iname '*tq28se*' -o -iname '*tq38sw*' \) -iname '*.zip' 2>/dev/null | sort)
+	done < <(find "$HOME/Desktop" "$HOME/Downloads" -maxdepth 2 -type f \
+		\( -ipath '*tq28se*' -o -ipath '*tq38sw*' \) -iname '*.zip' 2>/dev/null | sort)
 	if [ "${#files[@]}" -eq 0 ]; then
 		while IFS= read -r found; do
 			files+=("$found")
-		done < <(find "$HOME/Downloads" -maxdepth 2 -type f \
-			\( -iname '*tq28se*' -o -iname '*tq38sw*' \) \
+		done < <(find "$HOME/Desktop" "$HOME/Downloads" -maxdepth 2 -type f \
+			\( -ipath '*tq28se*' -o -ipath '*tq38sw*' \) \
 			\( -iname '*.tif' -o -iname '*.tiff' -o -iname '*.asc' \) 2>/dev/null | sort)
 	fi
 	if [ "${#files[@]}" -eq 0 ]; then
 		cat >&2 <<EOF
-No TQ28SE or TQ38SW tiles were found in $HOME/Downloads.
+No TQ28SE or TQ38SW tiles were found on the Desktop or in Downloads.
 Name the files yourself (type the command, then drag them into this window):
 
   bash send_tiles.sh FILE...
 
-On a Mac, the Terminal may also have been refused access to Downloads: allow it under
-System Settings, Privacy & Security, Files and Folders.
+On a Mac, the Terminal may also have been refused access to those folders: allow it
+under System Settings, Privacy & Security, Files and Folders.
 EOF
 		exit 1
 	fi
@@ -185,31 +186,59 @@ fi
 
 start="$PWD"
 total=0
-names=""
+paths=()
+sums=()
 i=0
 while [ "$i" -lt "${#files[@]}" ]; do
 	path="${files[$i]}"
+	i=$((i + 1))
 	case "$path" in /*) ;; *) path="$start/$path" ;; esac
 	if [ ! -f "$path" ] || [ ! -r "$path" ] || [ ! -s "$path" ]; then
-		echo "Not a file with something in it that can be read: ${files[$i]}" >&2
+		echo "Not a file with something in it that can be read: $path" >&2
 		exit 1
 	fi
 	name="$(basename "$path")"
 	case "$name" in
 		.*) echo "A file name may not start with a dot: $name" >&2; exit 1 ;;
 	esac
-	case "$names" in
-		*"/$name/"*) echo "Two files are both called $name. Rename one of them." >&2; exit 1 ;;
+	case "$name" in
+		*.[Zz][Ii][Pp])
+			# A zip keeps its list of contents at the very end, so one cut short has none.
+			if command -v unzip >/dev/null 2>&1 && ! unzip -l "$path" >/dev/null 2>&1; then
+				echo "Not a whole zip file: $path" >&2
+				echo "Its download may have been cut short. Fetch it again, or move it out of the way." >&2
+				exit 1
+			fi ;;
 	esac
-	names="$names/$name/"
-	files[$i]="$path"
+	sum="$(sha256 "$path")"
+	sum="${sum%% *}"
+	# A file found twice (a copy on the Desktop and another in Downloads, say) is sent once.
+	same=""
+	j=0
+	while [ "$j" -lt "${#paths[@]}" ]; do
+		if [ "${sums[$j]}" = "$sum" ]; then same="${paths[$j]}"; fi
+		j=$((j + 1))
+	done
+	if [ -n "$same" ]; then
+		echo "Leaving out $path: the same file as $same."
+		continue
+	fi
+	j=0
+	while [ "$j" -lt "${#paths[@]}" ]; do
+		if [ "$(basename "${paths[$j]}")" = "$name" ]; then
+			echo "Two different files are both called $name. Rename one, or name the one to send." >&2
+			exit 1
+		fi
+		j=$((j + 1))
+	done
+	paths+=("$path")
+	sums+=("$sum")
 	total=$(( total + $(wc -c < "$path") ))
-	i=$((i + 1))
 done
 
 echo "To $remote, branch $BRANCH (the repository is public):"
-for path in "${files[@]}"; do
-	echo "  $(megabytes $(( $(wc -c < "$path") )))  $(basename "$path")"
+for path in "${paths[@]}"; do
+	echo "  $(megabytes $(( $(wc -c < "$path") )))  $path"
 done
 echo "  $(megabytes "$total")  in all"
 if [ "$ask" = "yes" ]; then
@@ -230,13 +259,16 @@ git config core.compression 0
 printf '* -text -delta\n' > .gitattributes
 : > SHA256SUMS
 listing=""
-for path in "${files[@]}"; do
+k=0
+while [ "$k" -lt "${#paths[@]}" ]; do
+	path="${paths[$k]}"
 	name="$(basename "$path")"
 	echo "Cutting up $name"
 	split -b "$PIECE" "$path" "./$name.part-"
-	(cd "$(dirname "$path")" && sha256 "./$name") | sed 's|  \./|  |' >> SHA256SUMS
+	printf '%s  %s\n' "${sums[$k]}" "$name" >> SHA256SUMS
 	listing="$listing
 - $name"
+	k=$((k + 1))
 done
 git add -A .
 TZ=UTC git -c user.name="Fid" -c user.email="fid_kk@proton.me" -c commit.gpgsign=false \

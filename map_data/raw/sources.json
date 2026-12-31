@@ -25,6 +25,11 @@
       "utc": "2026-12-25T23:38:45Z",
       "http_status": 429,
       "note": "time approximate"
+    },
+    {
+      "model": "dsm",
+      "utc": "2026-12-31T15:20:08Z",
+      "http_status": 429
     }
   ]
 }

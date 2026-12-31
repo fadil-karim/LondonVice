@@ -30,7 +30,7 @@ No Google Maps, Street View or Google 3D tiles were used at any point.
 | File | Source | Downloaded (UTC) | Bytes | sha256 |
 | --- | --- | --- | --- | --- |
 | `raw/soho_osm.xml` | `https://api.openstreetmap.org/api/0.6/map?bbox=-0.1425,51.5095,-0.1280,51.5170` | 2026-12-25T23:26:31Z | 11,794,333 | `71578f08da814f6f345a0d3b1f627988186495466fb9bb2fe22e75faf79087cb` |
-| `raw/lidar_dsm_1m.tif` | EA WCS, DSM 1 m, E 528960–530020, N 180480–181480 | **not yet**: refused three times on 2026-12-25 (HTTP 429) | | |
+| `raw/lidar_dsm_1m.tif` | EA WCS, DSM 1 m, E 528960–530020, N 180480–181480 | **not yet**: refused three times on 2026-12-25 and once more on 2026-12-31 (HTTP 429) | | |
 | `raw/lidar_dtm_1m.tif` | EA WCS, DTM 1 m, same rectangle | **not yet**: not asked after the DSM was refused | | |
 
 `raw/sources.json` is the machine-readable copy of this table and is updated

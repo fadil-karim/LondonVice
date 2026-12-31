@@ -62,6 +62,14 @@ To add the LiDAR later, either
 
 Then run `tools/map/build_map.sh` again. Nothing else changes.
 
+If the tiles are on a computer that cannot hand them to the machine doing the
+build (a cloud session takes no files that size), `tools/map/send_tiles.sh`
+carries them through the repository. Run on the computer that has them, it
+pushes them in pieces to a branch of their own, `lidar-upload`, with a list
+of checksums; `tools/map/send_tiles.sh --receive` on the build machine puts
+them into `map_data/raw/` and checks every byte; `--done` deletes the branch
+again. That branch shares no history with the game and is never merged.
+
 A full tile is about 100 MB per model, far too big for git. The script
 therefore runs `tools/map/crop_lidar.py` first, which cuts the tiles down to
 the map rectangle and writes `raw/lidar_dsm_1m.tif` and `raw/lidar_dtm_1m.tif`

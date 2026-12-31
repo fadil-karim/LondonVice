@@ -300,6 +300,19 @@ $(unzip -l "$found" 2>/dev/null || true)"
 		fi
 	done < <(grep -iE "$OURS" "$work/seen" || true)
 
+	# LiDAR tiles named for some other square: they stay where they are, and get a line.
+	grep -viE "$OURS" "$work/seen" | grep -iE '(^|[^a-z])(lidar|dsm|dtm)([^a-z]|$)' \
+		| grep -iE "(^|[^a-z0-9])$SQUARE([^a-z0-9]|\$)" > "$work/elsewhere" || true
+
+	if [ "${#chosen[@]}" -gt 0 ] && [ -s "$work/elsewhere" ]; then
+		n="$(grep -c . "$work/elsewhere")"
+		if [ "$n" -eq 1 ]; then
+			echo "Leaving 1 tile for another square where it is."
+		else
+			echo "Leaving $n tiles for other squares where they are."
+		fi
+	fi
+
 	if [ "${#chosen[@]}" -eq 0 ]; then
 		# Say what is there instead, so a tile for the wrong square does not look like a fault.
 		others=0
@@ -313,8 +326,7 @@ $(unzip -l "$found" 2>/dev/null || true)"
 			if [ "$others" -le 16 ]; then
 				printf '  %-8s%s\n' "$(squares_in "$(basename "$(dirname "$found")")/$(basename "$found")")" "$(shown "$found")" >&2
 			fi
-		done < <(grep -viE "$OURS" "$work/seen" | grep -iE '(^|[^a-z])(lidar|dsm|dtm)([^a-z]|$)' \
-			| grep -iE "(^|[^a-z0-9])$SQUARE([^a-z0-9]|\$)" || true)
+		done < "$work/elsewhere"
 		if [ "$others" -gt 16 ]; then echo "  ... and $((others - 16)) more" >&2; fi
 		echo >&2
 		if [ "$others" -gt 0 ]; then

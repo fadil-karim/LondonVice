@@ -133,7 +133,7 @@ def main() -> int:
     lidar = None
     if not args.no_lidar:
         if args.lidar_dir:
-            lidar_mod.RAW = Path(args.lidar_dir)
+            lidar_mod.read_from(args.lidar_dir)
         lidar = lidar_mod.load()
     shift = {"applied": False, "dx_east_m": 0.0, "dn_north_m": 0.0,
              "note": "no LiDAR: nothing to align against"}
@@ -151,7 +151,6 @@ def main() -> int:
             log("alignment: shift applied to all OSM geometry")
     else:
         log("LiDAR: not available -> flat ground, heights from tags and floor counts x %.1f m" % buildings_mod.LEVEL_HEIGHT)
-    terrain = ground_mod.Terrain(lidar)
     applied = (shift["dx_east_m"], shift["dn_north_m"]) if shift["applied"] else (0.0, 0.0)
 
     # ---- roads -------------------------------------------------------------------------------
@@ -161,9 +160,19 @@ def main() -> int:
     log("roads in %.1f s: %d nodes, %d edges, carriageway %.0f m2, pedestrianised %.0f m2"
         % (tm.lap(), len(net.nodes), len(net.edges), net.carriageway.area, net.ped_level.area))
 
+    # ---- terrain -----------------------------------------------------------------------------
+    street_stats = {}
+    if lidar is not None:
+        street, street_stats = lidar_mod.street_ground(lidar, [net.low], footprints)
+        terrain = ground_mod.Terrain(lidar, ground=street)
+        log("terrain in %.1f s: %s" % (tm.lap(), street_stats))
+    else:
+        terrain = ground_mod.Terrain(None)
+
     # ---- buildings ---------------------------------------------------------------------------
     units = buildings_mod.make_units(data.buildings)
     height_counts = buildings_mod.assign_heights(units, lidar, terrain)
+    built_since = height_counts.pop("built_since_the_survey")
     foot_cut = roads_mod.foot_passage_cut(net, footprints)
     units, trimmed = buildings_mod.cut_units(units, net.low, foot_cut)
     stone = [e.line for e in net.edges if e.name == "Regent Street" and e.kind == "drive"]
@@ -319,6 +328,8 @@ def main() -> int:
             "path": "lidar" if lidar is not None else "fallback",
             "by_source": height_counts,
             "fallback_count": height_counts["tag_height"] + height_counts["levels"] + height_counts["neighbourhood"],
+            "built_since_the_survey": built_since,
+            "roof_percentile": buildings_mod.ROOF_PERCENTILE,
             "level_height_m": buildings_mod.LEVEL_HEIGHT,
             "centre_point_height_m": round(max(u.height for u in cp), 1) if cp else None,
             "centre_point_source": max(cp, key=lambda u: u.height).source if cp else None,
@@ -327,7 +338,8 @@ def main() -> int:
         },
         "alignment": shift,
         "terrain": {"base_elevation": terrain.base_elevation, "min_y": round(float(terrain.grid.min()), 2),
-                    "max_y": round(float(terrain.grid.max()), 2), "flat": not terrain.has_lidar},
+                    "max_y": round(float(terrain.grid.max()), 2), "flat": not terrain.has_lidar,
+                    "street_ground": street_stats},
         "ground": g_stats,
         "buildings": dict(b_stats, footprints_trimmed=len(trimmed),
                           area_trimmed_m2=round(sum(t["area_removed_m2"] for t in trimmed), 1)),

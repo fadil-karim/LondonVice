@@ -16,7 +16,9 @@ from common import RECT_X, RECT_NN, hash01
 
 LEVEL_HEIGHT = 3.5          # metres per floor when only a floor count is known
 DEFAULT_HEIGHT = 14.0       # last resort
-ROOF_PERCENTILE = 75        # of the LiDAR surface inside the footprint (see README: tune on Centre Point)
+ROOF_PERCENTILE = 75        # of the LiDAR surface inside the footprint: the main roof, not the plant on it
+SURVEY_CAME_FIRST = 0.5     # a survey roof under this share of what the map states was flown before the building
+STATED_AT_LEAST = 10.0      # ... if the map states at least this many metres
 CHUNK = 128.0
 PASSAGE_CLEARANCE = 4.5     # parts that start higher than this stay as bridges over the road
 
@@ -99,7 +101,10 @@ def make_units(buildings) -> list[Unit]:
 
 
 def lidar_heights(units, lidar, terrain) -> None:
-    """Roof height above local ground from the surface model, a robust percentile inside the footprint."""
+    """Roof height from the surface model, a robust percentile inside the footprint, above the
+    ground the building will stand on. That is the game's own ground and not the terrain model
+    under the footprint, which is a guess wherever a roof was in the way; measured from the
+    game's ground the roof comes out at its real level."""
     from PIL import Image, ImageDraw
 
     h, w = lidar.dsm.shape
@@ -123,12 +128,12 @@ def lidar_heights(units, lidar, terrain) -> None:
                 dr.polygon([(x - x0, n1 - n) for x, n in hole.coords], fill=0)
         mask = np.asarray(img) > 0
         vals = lidar.dsm[r0:r1, c0:c1][mask]
-        grd = lidar.dtm[r0:r1, c0:c1][mask]
-        ok = ~np.isnan(vals) & ~np.isnan(grd)
+        ok = ~np.isnan(vals)
         if ok.sum() < 3:
             continue
         top = float(np.percentile(vals[ok], ROOF_PERCENTILE))
-        base = float(np.median(grd[ok]))
+        ext = np.asarray(max(_polys(u.poly), key=lambda g: g.area).exterior.coords)[:-1]
+        base = terrain.base_elevation + float(np.mean(terrain.y(ext[:, 0], ext[:, 1]))) + ground_mod.KERB_H
         if top - base >= 2.5:
             u.lidar_height = top - base
 
@@ -136,10 +141,18 @@ def lidar_heights(units, lidar, terrain) -> None:
 def assign_heights(units, lidar=None, terrain=None) -> dict:
     if lidar is not None:
         lidar_heights(units, lidar, terrain)
-    counts = {"lidar": 0, "tag_height": 0, "levels": 0, "neighbourhood": 0}
+    counts = {"lidar": 0, "tag_height": 0, "levels": 0, "neighbourhood": 0, "built_since_the_survey": 0}
     known_xy, known_h = [], []
     pending = []
     for u in units:
+        if u.lidar_height is not None:
+            # The survey is a few years old. Where it found a building site, or the building
+            # before this one, and the map states something far taller, the map is the newer.
+            stated = u.tag_height if (u.tag_height is not None and 2.0 < u.tag_height < 400.0) else \
+                (u.levels * LEVEL_HEIGHT if (u.levels is not None and u.levels >= 1) else None)
+            if stated is not None and stated >= STATED_AT_LEAST and u.lidar_height < SURVEY_CAME_FIRST * stated:
+                u.lidar_height = None
+                counts["built_since_the_survey"] += 1
         if u.lidar_height is not None:
             u.height, u.source = u.lidar_height, "lidar"
         elif u.tag_height is not None and 2.0 < u.tag_height < 400.0:

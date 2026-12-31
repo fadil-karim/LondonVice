@@ -16,7 +16,7 @@ static func full_text() -> String:
 	lines.append("MAP DATA")
 	lines.append("Streets and building outlines: © OpenStreetMap contributors. The data is available under the Open Database Licence (ODbL) 1.0. See openstreetmap.org/copyright. Names of shops and venues were removed when the data was brought in.")
 	if _uses_lidar():
-		lines.append("Building heights and the lie of the land: Environment Agency LIDAR Composite, 1 m. © Environment Agency copyright and/or database right. All rights reserved. Contains public sector information licensed under the Open Government Licence v3.0.")
+		lines.append("Building heights and the lie of the land: Environment Agency LIDAR Composite 2022, 1 m. © Environment Agency copyright and/or database right 2022. All rights reserved. Contains public sector information licensed under the Open Government Licence v3.0.")
 	else:
 		lines.append("Building heights in this build are estimated from the number of floors recorded in OpenStreetMap. Surveyed heights (Environment Agency LIDAR, Open Government Licence v3.0) will replace them and will be credited here.")
 	lines.append("")

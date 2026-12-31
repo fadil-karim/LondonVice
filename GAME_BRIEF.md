@@ -39,4 +39,4 @@ Anyone to fight: enemies, cover, hand-to-hand, being hurt. Story, police and the
 - True-scale real London was The Getaway's hook in 2002. Ours adds surveyed heights, today's city and flying, but the map alone won't set the full game apart.
 - The corner map and heat system are common ideas shown our own way: no radar with bars, no row of stars.
 - You asked for a pistol, a rifle and a shotgun like three real ones. Ours match those kinds in size, capacity and behaviour, which is public knowledge, but the shapes, names and markings are our own: invented brands are the rule for everything in the game, guns included.
-- If the LiDAR service refuses, heights use floor count × 3.5 m until tile TQ28SE arrives. The Mac build is unsigned, so macOS asks you to allow it once.
+- The LiDAR is in (release 1.3): the service refused the cut-to-size request, so the build takes the whole tiles TQ28SE and TQ38SW from the survey download page instead. Heights fall back to floor count × 3.5 m only where the survey has nothing. The Mac build is unsigned, so macOS asks you to allow it once.

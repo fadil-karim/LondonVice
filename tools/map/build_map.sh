@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Rebuild the Soho map from the raw data, in one go:
-#   1. fetch the raw data if it is missing (never twice); cut hand-supplied LiDAR tiles to size
+#   1. fetch the raw data if it is missing (never twice); cut whole LiDAR tiles to size
 #   2. build meshes and data files      -> map_data/built/*.json, map_data/cache/bake/
 #   3. bake the Godot scene             -> map_data/built/soho.scn
 #   4. run the checks                   -> out/map/*.png, "checks" in map_data/built/report.json

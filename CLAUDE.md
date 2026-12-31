@@ -88,9 +88,24 @@ and bullets read for the mark they leave.
 
 `map_data/` is third-party data under its own licences and stays apart from the
 code: downloads in `raw/`, what the game loads in `built/`. `tools/map/build_map.sh`
-rebuilds it; `map_data/README.md` has the detail. Building heights are estimates
-until the Environment Agency LiDAR tiles are added (the service refused the
-request); Centre Point should come out at about 117 m either way.
+rebuilds it; `map_data/README.md` has the detail. The ground and the building
+heights come from the Environment Agency's 1 m LiDAR survey (the 2022
+composite, tiles TQ28SE and TQ38SW). The cut-to-size service refuses every
+request, so `tools/map/fetch.py` takes the whole tiles from the survey download
+page into `map_data/cache/`, and only the two small files cut from them are
+committed. Three things about it to keep in mind:
+
+- The survey's ground is only believed on open ground that joins a street.
+  Under buildings it is a guess, with pits 13 m deep, and is filled in from the
+  streets round about (`tools/map/lidar.py`).
+- The ground is exactly two flat triangles per 8 m cell. The ground mesh, the
+  road paint and every height in the data files are cut from the same
+  triangles; anything new laid on the ground has to be too, or it sinks or
+  floats by centimetres.
+- Soho is not flat: about 27 m above sea level along Oxford Street, 21 m at
+  Piccadilly Circus. Centre Point comes out at 113.5 m to its main roof (the
+  published 117 m is to the very top). Things placed in the world find the
+  ground under them; never assume y = 0.
 
 ## Checking work
 

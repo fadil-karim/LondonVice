@@ -6,12 +6,16 @@
 Builds a fake 1 m surface and terrain model from the OSM footprints: gently
 sloping ground, buildings at their tagged heights, everything moved 1.6 m
 east and 1.2 m south of where OSM has it, and no data east of E 530000 (as
-with tile TQ28SE). The DSM is written as a compressed GeoTIFF and the DTM
-inside a zip, the two forms a real download is likely to take. The normal
-build then runs on them into map_data/cache/selftest/ and the result is
-checked: the offset must be found and removed, Centre Point must come out
-near 117 m, the ground must slope, and the baked scene must pass the same
-physics probe as the real map.
+with tile TQ28SE). As in the real survey, the terrain model is only right
+between the buildings: under each one it is out by a few metres either way,
+and under one of the biggest it is the bottom of a building site fourteen
+metres down. The DSM is written as a compressed GeoTIFF and the DTM inside
+a zip, the two forms a real download is likely to take. The normal build
+then runs on them into map_data/cache/selftest/ and the result is checked:
+the offset must be found and removed, Centre Point must come out near
+117 m, the roads must lie on the made-up ground to within 15 cm with no
+trace of what is under the buildings, and the baked scene must pass the
+same physics probe as the real map.
 
 Last, crop_lidar.py cuts the fake tiles down to the map rectangle and the two
 small files it writes must hold exactly the same numbers.
@@ -34,6 +38,7 @@ import osm as osm_mod
 from common import CACHE, RAW, RECT_E, RECT_N, ROOT
 
 SHIFT = (1.6, -1.2)            # metres east, north: where the "real" buildings sit relative to OSM
+SITE_DEPTH = -14.0             # metres: the building site's floor, below the street
 TILE_E = (528900.0, 530000.0)  # stops at E 530000 like TQ28SE
 TILE_N = (180400.0, 181600.0)
 
@@ -89,6 +94,20 @@ def main() -> int:
     roofs = np.asarray(img)
     dsm = dtm + roofs + np.where(roofs > 0, rng.uniform(-0.2, 0.2, roofs.shape), rng.uniform(-0.03, 0.03, roofs.shape))
 
+    # What the terrain model says under a roof is a guess. And one big building was a hole in
+    # the ground when the survey flew over, which both models show.
+    ground = dtm.copy()
+    site = max((b for _height, b in truth if b.place_key != "centre_point"), key=lambda b: b.poly.area)
+    guess = Image.new("F", (w, h), 0.0)
+    dg = ImageDraw.Draw(guess)
+    for _height, b in truth:
+        poly = translate(b.poly, SHIFT[0], SHIFT[1])
+        dg.polygon([(px + 529490.0 - TILE_E[0], TILE_N[1] - (pn + 180980.0)) for px, pn in poly.exterior.coords],
+                   fill=SITE_DEPTH if b is site else float(rng.uniform(-4.0, 2.0)))
+    guess = np.asarray(guess)
+    dtm = ground + guess
+    dsm = np.where(guess == SITE_DEPTH, dtm, dsm)
+
     for old in list(raw.glob("*")):
         old.unlink()
     write_geotiff(raw / "TQ28se_synthetic_DSM_1m.tif", dsm, TILE_E[0], TILE_N[1], compression="lzw")
@@ -118,8 +137,24 @@ def main() -> int:
         fails.append("Centre Point came out at %s m" % ht["centre_point_height_m"])
     if ter["flat"] or ter["max_y"] - ter["min_y"] < 4.0:
         fails.append("terrain is flat: %s" % ter)
-    if abs(places["base_elevation"] - np.floor(dtm.min())) > 1.0:
-        fails.append("base elevation %s, lowest synthetic ground %.2f" % (places["base_elevation"], dtm.min()))
+    if abs(places["base_elevation"] - np.floor(ground.min())) > 1.0:
+        fails.append("base elevation %s, lowest synthetic ground %.2f" % (places["base_elevation"], ground.min()))
+    # every road must lie on the made-up ground, whatever the terrain model says under the buildings
+    worst = 0.0
+    for e in json.loads((work / "built" / "roads.json").read_text())["edges"]:
+        if e["kind"] != "road":
+            continue
+        for x, y, z in e["pts"]:
+            if x + 529490.0 > TILE_E[1] - 12.0:
+                continue                                   # no data there, as beyond a real tile's edge
+            real = 22.0 + 0.006 * -z + 0.003 * x + 0.6 * np.sin(x / 90.0) * np.cos(-z / 70.0)
+            worst = max(worst, abs(y + places["base_elevation"] - real))
+    filled = ter["street_ground"].get("deepest_pit_filled_m", 0.0)
+    if worst > 0.15:
+        fails.append("a road lies %.2f m off the ground it was made from" % worst)
+    if filled < -SITE_DEPTH - 1.0:
+        fails.append("the building site was not filled in: deepest pit filled %.2f m" % filled)
+    print("[selftest] roads lie within %.3f m of the made-up ground; a %.1f m pit was filled in" % (worst, filled))
     print("[selftest] alignment %.2f m east, %.2f m north (expected %.1f, %.1f); Centre Point %.1f m; "
           "heights %s; terrain y %.2f..%.2f above base %.0f m; LiDAR coverage %.1f%%"
           % (al["dx_east_m"], al["dn_north_m"], SHIFT[0], SHIFT[1], ht["centre_point_height_m"] or -1,
@@ -149,7 +184,7 @@ def main() -> int:
                 if not r["clear"]:
                     fails.append("route %s blocked: %s" % (key, r["hits"][:2]))
     # crop_lidar.py must hand the build the very same numbers in two small files
-    lidar_mod.RAW = raw
+    lidar_mod.read_from(raw)
     before = lidar_mod.load()
     rc = subprocess.run([sys.executable, str(ROOT / "tools" / "map" / "crop_lidar.py"), "--lidar-dir", str(raw)]).returncode
     after = lidar_mod.load()

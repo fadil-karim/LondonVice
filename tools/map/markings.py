@@ -13,6 +13,7 @@ from shapely.geometry import LineString, Point
 from shapely.ops import substring, unary_union
 from shapely.strtree import STRtree
 
+import ground as ground_mod
 from common import RECT_X, RECT_NN
 
 LIFT = 0.02
@@ -28,9 +29,12 @@ class Paint:
         self.terrain = terrain
         self.tris = []       # (m, 3, 2) plan
         self.cols = []       # (m, 3)
-        self.step = 3.0 if terrain.has_lidar else 1e9
+        self.fits = []       # (m,) already bends where the ground does
+        self.above = (LIFT, LIFT)   # least and most that any paint ends up above the ground, metres
 
-    def add(self, tri_xn: np.ndarray, colour) -> None:
+    def add(self, tri_xn: np.ndarray, colour, fits: bool = False) -> None:
+        """fits: the triangles already bend where the ground does (a ribbon from strip()).
+        Anything else is cut to the ground's own triangles before it is laid."""
         t = np.asarray(tri_xn, dtype=np.float64).reshape(-1, 3, 2)
         if len(t) == 0:
             return
@@ -42,6 +46,7 @@ class Paint:
         t[ccw] = t[ccw][:, ::-1]
         self.tris.append(t)
         self.cols.append(np.tile(np.asarray(colour, dtype=np.float64), (len(t), 1)))
+        self.fits.append(np.full(len(t), fits))
 
     def strip(self, line, width: float, colour) -> None:
         """A ribbon of `width` along a LineString (or coordinate list)."""
@@ -49,9 +54,9 @@ class Paint:
             line = LineString(line)
         if line.is_empty or line.length < 0.05:
             return
-        if line.length > self.step:
-            line = shapely.segmentize(line, self.step)
         p = np.asarray(line.coords)[:, :2]
+        if self.terrain.has_lidar:
+            p = ground_mod.split_line(p)
         d = p[1:] - p[:-1]
         ln = np.hypot(d[:, 0], d[:, 1])
         ok = np.concatenate([[True], ln > 1e-6])
@@ -75,7 +80,7 @@ class Paint:
         tris = np.concatenate([
             np.stack([left[:-1], right[:-1], right[1:]], axis=1),
             np.stack([left[:-1], right[1:], left[1:]], axis=1)])
-        self.add(tris, colour)
+        self.add(tris, colour, fits=True)
 
     def dashes(self, line: LineString, width: float, colour, mark: float, gap: float, phase: float = 0.0) -> None:
         length = line.length
@@ -97,13 +102,43 @@ class Paint:
         p3 = c - a * half_len + l * half_wid
         self.add(np.array([[p0, p1, p2], [p0, p2, p3]]), colour)
 
+    @staticmethod
+    def _by_colour(cols: np.ndarray) -> list:
+        """Row selections, one per colour, in the order the colours first appear."""
+        if not len(cols):
+            return []
+        _values, first, inverse = np.unique(cols, axis=0, return_index=True, return_inverse=True)
+        inverse = inverse.reshape(-1)
+        return [np.where(inverse == k)[0] for k in np.argsort(first)]
+
     def chunks(self):
         if not self.tris:
             return {}
         tris = np.concatenate(self.tris)
         cols = np.concatenate(self.cols)
+        if self.terrain.has_lidar:
+            # Paint lies flat on the ground only if each piece of it is on one flat piece of ground.
+            # Ribbons were bent to fit as they were made; everything else is cut to fit here.
+            fits = np.concatenate(self.fits)
+            parts_t, parts_c = [tris[fits]], [cols[fits]]
+            loose_t, loose_c = tris[~fits], cols[~fits]
+            for sel in self._by_colour(loose_c):
+                cut = ground_mod.slice_triangles(loose_t[sel])
+                parts_t.append(cut)
+                parts_c.append(np.tile(loose_c[sel][0], (len(cut), 1)))
+            tris, cols = np.concatenate(parts_t), np.concatenate(parts_c)
         flat = tris.reshape(-1, 2)
         y = self.terrain.y(flat[:, 0], flat[:, 1]) + LIFT
+        if self.terrain.has_lidar:
+            # how far the paint really is above the ground: in the middle of each piece and of each edge
+            yv = y.reshape(-1, 3)
+            mid = tris.mean(axis=1)
+            gaps = [yv.mean(axis=1) - self.terrain.y(mid[:, 0], mid[:, 1])]
+            for k in range(3):
+                e = (tris[:, k] + tris[:, (k + 1) % 3]) / 2.0
+                gaps.append((yv[:, k] + yv[:, (k + 1) % 3]) / 2.0 - self.terrain.y(e[:, 0], e[:, 1]))
+            gaps = np.concatenate(gaps)
+            self.above = (float(gaps.min()), float(gaps.max()))
         pos = np.stack([flat[:, 0], y, -flat[:, 1]], axis=1).astype(np.float32)
         col = np.repeat(cols, 3, axis=0)
         cen = tris.mean(axis=1)
@@ -123,10 +158,6 @@ class Paint:
                 "index": np.arange(n, dtype=np.uint32),
             }
         return out
-
-    def triangle_count(self) -> int:
-        return int(sum(len(t) for t in self.tris))
-
 
 def _tangent(line: LineString, s: float):
     a = line.interpolate(max(0.0, s - 0.5))
@@ -413,5 +444,7 @@ def build(net, terrain, parking_rects=None, node_tags=None):
     for k in list(stats):
         if isinstance(stats[k], float):
             stats[k] = round(stats[k], 1)
-    stats["triangles"] = paint.triangle_count()
-    return paint.chunks(), stats
+    chunks = paint.chunks()
+    stats["triangles"] = int(sum(len(c["index"]) for c in chunks.values()) // 3)     # as laid, after cutting to the ground
+    stats["paint_above_ground_m"] = [round(paint.above[0], 4), round(paint.above[1], 4)]
+    return chunks, stats

@@ -29,15 +29,18 @@ written for this project.
 | What | Source | Licence | Used for |
 | --- | --- | --- | --- |
 | Street layout, street names, building outlines, floor counts | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | The Soho map in `map_data/` |
-| Building heights and ground levels, 1 m LiDAR composite (DSM and DTM) | Environment Agency | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | **Not used yet.** The service refused the request; heights are estimated from OpenStreetMap height tags and floor counts until the tiles are added |
+| Building heights and ground levels: LIDAR Composite 2022, 1 m, last return surface model (DSM) and terrain model (DTM), tiles TQ28se and TQ38sw | © Environment Agency copyright and/or database right 2022. All rights reserved. | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | The lie of the land and the height of every building in the Soho map. The two files cut to the map are in `map_data/raw/` |
 
 The OpenStreetMap download and everything built from it in `map_data/` are
 offered under the Open Database Licence. Shop, venue and building names in the
 download are not carried into the game.
 
-When the LiDAR is added, the game and this file will carry the line: "Contains
-public sector information licensed under the Open Government Licence v3.0.
-© Environment Agency copyright and/or database right."
+Contains public sector information licensed under the Open Government Licence
+v3.0. © Environment Agency copyright and/or database right 2022. All rights
+reserved. The game shows the same credit from its pause menu. The two LiDAR
+files in `map_data/raw/` are cut from the Environment Agency's tiles and are
+offered under the same licence; the ground and the building heights in
+`map_data/built/` are worked out from them.
 
 Google Maps, Street View and Google 3D tiles are not used as a source anywhere.
 

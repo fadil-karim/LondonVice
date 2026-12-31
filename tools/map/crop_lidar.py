@@ -91,7 +91,7 @@ def main() -> int:
                                         "(default map_data/raw/)")
     args = ap.parse_args()
     if args.lidar_dir:
-        lidar_mod.RAW = Path(args.lidar_dir)
+        lidar_mod.read_from(args.lidar_dir)
     raw = lidar_mod.RAW
 
     plan = {}
@@ -104,6 +104,8 @@ def main() -> int:
         have = None
         if exact.exists():
             have, _used = lidar_mod._mosaic([exact])
+            if np.isfinite(have).all():
+                continue                               # nothing a tile could add: leave the big files shut
         grid, used = lidar_mod._mosaic(paths)
         cells = int(np.isfinite(grid).sum())
         had = int(np.isfinite(have).sum()) if have is not None else 0

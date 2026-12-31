@@ -11,7 +11,7 @@ The plan and the decisions behind it are in [GAME_BRIEF.md](GAME_BRIEF.md).
 
 | Step | What | State |
 | --- | --- | --- |
-| 1 | The Soho map, from OpenStreetMap | done, with estimated building heights |
+| 1 | The Soho map: streets and outlines from OpenStreetMap, the lie of the land and building heights from the Environment Agency's LiDAR survey | done |
 | 2 | The car, a Calder Warden modelled in Blender | **done, waiting to be driven** |
 | | On foot: walking, running, and three test weapons at a firing range | **done, waiting to be tried** (asked for early) |
 | 3 | The motorbike | not started |

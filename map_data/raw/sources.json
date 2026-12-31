@@ -31,5 +31,109 @@
       "utc": "2026-12-31T15:20:08Z",
       "http_status": 429
     }
-  ]
+  ],
+  "lidar_tiles": {
+    "lidar_composite_last_return_dsm-2022-1-TQ28se.zip": {
+      "model": "dsm",
+      "square": "TQ2580",
+      "title": "Environment Agency LIDAR Composite Last Return DSM 1 m, 2022 composite, whole 5 km tile",
+      "url": "https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_last_return_dsm/2022/1/TQ2580?subscription-key=public",
+      "page": "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey",
+      "licence": "OGL v3.0",
+      "downloaded_utc": "2026-12-31T18:35:27Z",
+      "bytes": 72675407,
+      "sha256": "975c28f358bb6bfa1665cc71b863130c4502553d3b8c14ff4d7dd117f9c5e296",
+      "kept_in": "map_data/cache/lidar_tiles/ (not versioned)"
+    },
+    "lidar_composite_last_return_dsm-2022-1-TQ38sw.zip": {
+      "model": "dsm",
+      "square": "TQ3080",
+      "title": "Environment Agency LIDAR Composite Last Return DSM 1 m, 2022 composite, whole 5 km tile",
+      "url": "https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_last_return_dsm/2022/1/TQ3080?subscription-key=public",
+      "page": "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey",
+      "licence": "OGL v3.0",
+      "downloaded_utc": "2026-12-31T18:35:37Z",
+      "bytes": 70703486,
+      "sha256": "82ab71c7bd59cd1bd87d9bdbf539db44c235e75b0a40facdaf95ef79e74c8a70",
+      "kept_in": "map_data/cache/lidar_tiles/ (not versioned)"
+    },
+    "lidar_composite_dtm-2022-1-TQ28se.zip": {
+      "model": "dtm",
+      "square": "TQ2580",
+      "title": "Environment Agency LIDAR Composite DTM 1 m, 2022 composite, whole 5 km tile",
+      "url": "https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/TQ2580?subscription-key=public",
+      "page": "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey",
+      "licence": "OGL v3.0",
+      "downloaded_utc": "2026-12-31T18:35:47Z",
+      "bytes": 66438547,
+      "sha256": "c2eb56e1954877702f23d55e1235cc82f2577ba2c3ca12b24325a645aeef390c",
+      "kept_in": "map_data/cache/lidar_tiles/ (not versioned)"
+    },
+    "lidar_composite_dtm-2022-1-TQ38sw.zip": {
+      "model": "dtm",
+      "square": "TQ3080",
+      "title": "Environment Agency LIDAR Composite DTM 1 m, 2022 composite, whole 5 km tile",
+      "url": "https://environment.data.gov.uk/tiles/collections/survey/lidar_composite_dtm/2022/1/TQ3080?subscription-key=public",
+      "page": "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey",
+      "licence": "OGL v3.0",
+      "downloaded_utc": "2026-12-31T18:35:57Z",
+      "bytes": 63013968,
+      "sha256": "d01e0020ff21433394225ebcba79028b7b568e614ae27774860d86b9841fc303",
+      "kept_in": "map_data/cache/lidar_tiles/ (not versioned)"
+    }
+  },
+  "lidar_dsm": {
+    "file": "lidar_dsm_1m.tif",
+    "title": "Environment Agency LIDAR Composite Last Return DSM 1 m, cut to the map rectangle",
+    "url": "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey",
+    "licence": "OGL v3.0",
+    "cut_utc": "2026-12-31T18:36:32Z",
+    "cut_from": [
+      {
+        "file": "TQ28se_LZ_DSM_1m.tif",
+        "bytes": 73629492,
+        "sha256": "0a6b926ea43dd282bbc91f14e3fb040b309f9f207af06c2d411cc3ed4b728b06",
+        "file_time_utc": "2026-12-31T18:36:29Z",
+        "from_archive": "lidar_composite_last_return_dsm-2022-1-TQ28se.zip"
+      },
+      {
+        "file": "TQ38sw_LZ_DSM_1m.tif",
+        "bytes": 71568762,
+        "sha256": "6eaabeee9f8b916e9cd0fc978bde70876e0aec189627291105a99126157c7c52",
+        "file_time_utc": "2026-12-31T18:36:30Z",
+        "from_archive": "lidar_composite_last_return_dsm-2022-1-TQ38sw.zip"
+      }
+    ],
+    "covers": "E 528960-530020, N 180480-181480, 1 m cells",
+    "cells_with_data": 1.0,
+    "bytes": 2915613,
+    "sha256": "4b427ef11551e749dabcdd3789adbfdb0051e9c2fb2917c88e43b08cf6a85642"
+  },
+  "lidar_dtm": {
+    "file": "lidar_dtm_1m.tif",
+    "title": "Environment Agency LIDAR Composite DTM 1 m, cut to the map rectangle",
+    "url": "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey",
+    "licence": "OGL v3.0",
+    "cut_utc": "2026-12-31T18:36:33Z",
+    "cut_from": [
+      {
+        "file": "TQ28se_DTM_1m.tif",
+        "bytes": 67244240,
+        "sha256": "20cafbff148ba59711dbd9b3da9d82c7de814003c6942f61de0584a969ffe695",
+        "file_time_utc": "2026-12-31T18:36:31Z",
+        "from_archive": "lidar_composite_dtm-2022-1-TQ28se.zip"
+      },
+      {
+        "file": "TQ38sw_DTM_1m.tif",
+        "bytes": 63688214,
+        "sha256": "689d0a08e5d5dbdcd347e530ccf1ea101bed2f5c3846dbbbf74824b2134b58ab",
+        "file_time_utc": "2026-12-31T18:36:31Z",
+        "from_archive": "lidar_composite_dtm-2022-1-TQ38sw.zip"
+      }
+    ],
+    "covers": "E 528960-530020, N 180480-181480, 1 m cells",
+    "cells_with_data": 1.0,
+    "bytes": 2342507,
+    "sha256": "cb92de4c535f0502b3e49f9c966f2a167b365025d4b0fc6842e7db4f8d7bc39e"
+  }
 }

@@ -229,10 +229,14 @@ def main() -> int:
         report = json.loads(report_path.read_text())
         rays = res["rays"]
         sweep = res["edge_sweep"]
+        # paint is laid 2 cm above the road: under 1 cm it flickers or sinks, over 4 cm it floats
+        paint = report.get("markings", {}).get("paint_above_ground_m", [0.02, 0.02])
+        paint_ok = paint[0] >= 0.01 and paint[1] <= 0.04
         ok = rays["holes"] == 0 and rays["height_errors_over_tolerance"] == 0 and sweep["blocked_edges"] == 0 \
-            and all(r["clear"] for r in res["route_sweep"].values())
+            and all(r["clear"] for r in res["route_sweep"].values()) and paint_ok
         report["checks"] = {
             "passed": ok,
+            "paint_above_ground_m": paint,
             "load": {k: v for k, v in res["load"].items() if not k.endswith("_ms")},
             "rays": {k: v for k, v in rays.items() if not k.startswith("first_")},
             "ray_holes": rays["first_holes"], "ray_height_errors": rays["first_height_errors"],
@@ -246,10 +250,11 @@ def main() -> int:
         timings = {k: v for k, v in res["load"].items() if k.endswith("_ms")}
         (SHOTS / "timings.json").write_text(json.dumps(timings, indent=1) + "\n")
         print("[checks] timings: " + ", ".join("%s %.1f" % (k, v) for k, v in sorted(timings.items())))
-        print("[checks] probe: %d rays, %d holes, %d height errors, %d blocked edges, routes %s -> %s"
+        print("[checks] probe: %d rays, %d holes, %d height errors, %d blocked edges, routes %s, "
+              "paint %.1f to %.1f cm above the road -> %s"
               % (rays["samples"], rays["holes"], rays["height_errors_over_tolerance"], sweep["blocked_edges"],
                  {k: ("clear" if v["clear"] else "BLOCKED") for k, v in res["route_sweep"].items()},
-                 "PASS" if ok else "FAIL"))
+                 paint[0] * 100.0, paint[1] * 100.0, "PASS" if ok else "FAIL"))
         if not ok:
             code = 1
     return code

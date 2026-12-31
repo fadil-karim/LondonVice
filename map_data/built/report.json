@@ -57,68 +57,90 @@
   "dual_carriageway_halves": 150
  },
  "heights": {
-  "path": "fallback",
+  "path": "lidar",
   "by_source": {
-   "lidar": 0,
-   "tag_height": 39,
-   "levels": 1281,
-   "neighbourhood": 826
+   "lidar": 2117,
+   "tag_height": 3,
+   "levels": 13,
+   "neighbourhood": 13
   },
-  "fallback_count": 2146,
+  "fallback_count": 29,
+  "built_since_the_survey": 9,
+  "roof_percentile": 75,
   "level_height_m": 3.5,
-  "centre_point_height_m": 117.0,
-  "centre_point_source": "tag_height",
-  "lidar_files": [],
-  "lidar_coverage": 0.0
+  "centre_point_height_m": 113.5,
+  "centre_point_source": "lidar",
+  "lidar_files": [
+   "lidar_dsm_1m.tif",
+   "lidar_dtm_1m.tif"
+  ],
+  "lidar_coverage": 1.0
  },
  "alignment": {
-  "applied": false,
-  "dx_east_m": 0.0,
-  "dn_north_m": 0.0,
-  "note": "no LiDAR: nothing to align against"
+  "applied": true,
+  "dx_east_m": -0.97,
+  "dn_north_m": -0.3,
+  "match_at_best": 0.6918,
+  "match_unshifted": 0.6774,
+  "note": "shift that moves the OSM footprints onto the LiDAR building mask (DSM - DTM > 3 m)"
  },
  "terrain": {
-  "base_elevation": 0.0,
-  "min_y": 0.0,
-  "max_y": 0.0,
-  "flat": true
+  "base_elevation": 12.0,
+  "min_y": 0.4,
+  "max_y": 16.0,
+  "flat": false,
+  "street_ground": {
+   "cells_in_the_open": 215034,
+   "cells_joined_to_a_street": 202816,
+   "cells_out_of_line": 222,
+   "cells_believed": 202594,
+   "share_believed": 0.1911,
+   "method": "terrain model believed on open ground that joins a street, carried smoothly under the rest",
+   "deepest_pit_filled_m": 13.54,
+   "highest_bump_levelled_m": 3.12,
+   "cells_moved_over_1m": 106318
+  }
  },
  "ground": {
-  "triangles": 115065,
+  "triangles": 137232,
   "chunks": 272,
   "by_kind": {
-   "road": 20769,
-   "paving": 5554,
-   "kerb": 38707,
-   "pavement": 46117,
-   "plaza": 3042,
-   "grass": 876
+   "road": 25293,
+   "paving": 6550,
+   "kerb": 48921,
+   "pavement": 51791,
+   "plaza": 3657,
+   "grass": 1020
   }
  },
  "buildings": {
-  "units": 2138,
-  "wall_triangles": 29916,
-  "roof_triangles": 10826,
-  "triangles": 40742,
+  "units": 2139,
+  "wall_triangles": 29922,
+  "roof_triangles": 10822,
+  "triangles": 40744,
   "chunks": 72,
   "footprints_trimmed": 156,
-  "area_trimmed_m2": 2247.3
+  "area_trimmed_m2": 2262.5
  },
  "markings": {
-  "centre_lines_m": 2779.1,
-  "lane_lines_m": 1566.6,
+  "centre_lines_m": 2779.7,
+  "lane_lines_m": 1565.6,
   "median_lines_m": 1245.4,
   "stop_lines": 87,
   "crossings": 142,
   "arrows": 199,
-  "yellow_lines_m": 24643.1,
-  "triangles": 26843
+  "yellow_lines_m": 24655.8,
+  "triangles": 60783,
+  "paint_above_ground_m": [
+   0.0187,
+   0.0218
+  ]
  },
- "triangles_total": 182650,
+ "triangles_total": 238759,
  "chunks": {
   "ground": 272,
   "buildings": 72,
-  "markings": 226
+  "markings": 230
  },
  "corridors": {
   "note": "corridor = narrowest building-to-building width centred on the centreline, after the buildings were cut back; width = carriageway as built",
@@ -450,7 +472,7 @@
    [
     60,
     6.25,
-    11.35
+    11.33
    ],
    [
     61,
@@ -700,7 +722,7 @@
    [
     124,
     6.25,
-    13.83
+    13.84
    ],
    [
     125,
@@ -709,7 +731,7 @@
    ],
    [
     130,
-    5.87,
+    5.88,
     9.93
    ],
    [
@@ -759,8 +781,8 @@
    ],
    [
     141,
-    3.45,
-    6.7
+    3.47,
+    6.72
    ],
    [
     143,
@@ -890,7 +912,7 @@
    [
     191,
     4.5,
-    6.98
+    7.0
    ],
    [
     192,
@@ -1350,7 +1372,7 @@
    [
     324,
     6.25,
-    14.24
+    14.21
    ],
    [
     325,
@@ -1569,8 +1591,8 @@
    ],
    [
     403,
-    7.65,
-    13.1
+    7.67,
+    13.13
    ],
    [
     404,
@@ -1620,7 +1642,7 @@
    [
     421,
     6.25,
-    10.9
+    10.89
    ],
    [
     424,
@@ -1700,7 +1722,7 @@
    [
     451,
     3.0,
-    3.74
+    3.75
    ],
    [
     452,
@@ -1819,7 +1841,7 @@
    ],
    [
     503,
-    5.92,
+    5.94,
     10.15
    ],
    [
@@ -2945,12 +2967,12 @@
    [
     850,
     10.0,
-    22.4
+    22.32
    ],
    [
     851,
     10.0,
-    21.07
+    21.03
    ],
    [
     857,
@@ -3575,7 +3597,7 @@
    [
     1037,
     6.25,
-    12.05
+    12.04
    ],
    [
     1038,
@@ -4234,8 +4256,8 @@
    "edge": 24,
    "name": "Horse and Dolphin Yard",
    "kind": "road",
-   "x": 286.98,
-   "z": 89.98,
+   "x": 286.02,
+   "z": 90.28,
    "length_m": 6.2,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4244,8 +4266,8 @@
    "edge": 330,
    "name": "Hunt's Court",
    "kind": "footway",
-   "x": 468.59,
-   "z": 233.14,
+   "x": 467.62,
+   "z": 233.44,
    "length_m": 11.7,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4254,8 +4276,8 @@
    "edge": 331,
    "name": "",
    "kind": "footway",
-   "x": 111.18,
-   "z": 83.89,
+   "x": 110.21,
+   "z": 84.19,
    "length_m": 6.1,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4264,8 +4286,8 @@
    "edge": 377,
    "name": "New Burlington Place",
    "kind": "footway",
-   "x": -350.12,
-   "z": 59.5,
+   "x": -351.09,
+   "z": 59.81,
    "length_m": 9.1,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4274,8 +4296,8 @@
    "edge": 423,
    "name": "Royalty Mews",
    "kind": "footway",
-   "x": 182.36,
-   "z": -137.66,
+   "x": 181.4,
+   "z": -137.36,
    "length_m": 11.5,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4284,8 +4306,8 @@
    "edge": 469,
    "name": "",
    "kind": "footway",
-   "x": 480.46,
-   "z": -333.09,
+   "x": 479.49,
+   "z": -332.79,
    "length_m": 14.4,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4294,8 +4316,8 @@
    "edge": 510,
    "name": "Andrew Borde Street",
    "kind": "pedestrian",
-   "x": 388.26,
-   "z": -384.41,
+   "x": 387.3,
+   "z": -384.1,
    "length_m": 23.2,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4304,8 +4326,8 @@
    "edge": 587,
    "name": "Manette Street",
    "kind": "pedestrian",
-   "x": 287.63,
-   "z": -199.16,
+   "x": 286.66,
+   "z": -198.86,
    "length_m": 10.4,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4314,8 +4336,8 @@
    "edge": 592,
    "name": "Evelyn Yard",
    "kind": "footway",
-   "x": 142.59,
-   "z": -426.52,
+   "x": 141.62,
+   "z": -426.21,
    "length_m": 8.7,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4324,8 +4346,8 @@
    "edge": 594,
    "name": "Rupert Court",
    "kind": "footway",
-   "x": 193.56,
-   "z": 198.23,
+   "x": 192.59,
+   "z": 198.53,
    "length_m": 7.3,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4334,8 +4356,8 @@
    "edge": 595,
    "name": "Rupert Court",
    "kind": "footway",
-   "x": 224.0,
-   "z": 184.54,
+   "x": 223.04,
+   "z": 184.84,
    "length_m": 8.3,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4344,8 +4366,8 @@
    "edge": 596,
    "name": "Rupert Court",
    "kind": "footway",
-   "x": 208.55,
-   "z": 191.47,
+   "x": 207.58,
+   "z": 191.78,
    "length_m": 25.6,
    "opening_m": 2.2,
    "mapped_as_passage": false
@@ -4354,8 +4376,8 @@
    "edge": 621,
    "name": "",
    "kind": "road",
-   "x": -192.52,
-   "z": -88.04,
+   "x": -193.49,
+   "z": -87.73,
    "length_m": 9.4,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4364,8 +4386,8 @@
    "edge": 623,
    "name": "",
    "kind": "road",
-   "x": -161.36,
-   "z": 16.37,
+   "x": -162.32,
+   "z": 16.68,
    "length_m": 8.0,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4374,8 +4396,8 @@
    "edge": 627,
    "name": "Tyler's Court",
    "kind": "footway",
-   "x": 90.97,
-   "z": -37.26,
+   "x": 90.0,
+   "z": -36.95,
    "length_m": 8.8,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4384,8 +4406,8 @@
    "edge": 634,
    "name": "Chapone Place",
    "kind": "road",
-   "x": 172.36,
-   "z": -157.91,
+   "x": 171.4,
+   "z": -157.61,
    "length_m": 9.6,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4394,8 +4416,8 @@
    "edge": 636,
    "name": "Air Street",
    "kind": "road",
-   "x": -42.9,
-   "z": 356.54,
+   "x": -43.87,
+   "z": 356.85,
    "length_m": 7.4,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4404,8 +4426,8 @@
    "edge": 637,
    "name": "Air Street",
    "kind": "road",
-   "x": -44.64,
-   "z": 352.32,
+   "x": -45.61,
+   "z": 352.63,
    "length_m": 1.7,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4414,8 +4436,8 @@
    "edge": 638,
    "name": "Air Street",
    "kind": "road",
-   "x": -60.08,
-   "z": 322.55,
+   "x": -61.05,
+   "z": 322.86,
    "length_m": 11.5,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4424,8 +4446,8 @@
    "edge": 641,
    "name": "Swallow Street",
    "kind": "pedestrian",
-   "x": -162.56,
-   "z": 335.7,
+   "x": -163.52,
+   "z": 336.01,
    "length_m": 9.9,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4434,8 +4456,8 @@
    "edge": 643,
    "name": "Heddon Street",
    "kind": "footway",
-   "x": -280.37,
-   "z": 172.65,
+   "x": -281.33,
+   "z": 172.95,
    "length_m": 6.1,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4444,8 +4466,8 @@
    "edge": 645,
    "name": "New Burlington Mews",
    "kind": "footway",
-   "x": -288.9,
-   "z": 161.37,
+   "x": -289.87,
+   "z": 161.67,
    "length_m": 9.7,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4454,8 +4476,8 @@
    "edge": 669,
    "name": "Quadrant Arcade",
    "kind": "footway",
-   "x": -87.2,
-   "z": 304.44,
+   "x": -88.16,
+   "z": 304.75,
    "length_m": 47.0,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4464,8 +4486,8 @@
    "edge": 679,
    "name": "Wells Mews",
    "kind": "road",
-   "x": -136.95,
-   "z": -441.02,
+   "x": -137.91,
+   "z": -440.71,
    "length_m": 11.4,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4474,8 +4496,8 @@
    "edge": 681,
    "name": "Adam And Eve Court",
    "kind": "pedestrian",
-   "x": -150.58,
-   "z": -331.35,
+   "x": -151.55,
+   "z": -331.04,
    "length_m": 9.9,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4484,8 +4506,8 @@
    "edge": 692,
    "name": "Walker's Court",
    "kind": "footway",
-   "x": 92.91,
-   "z": 44.8,
+   "x": 91.94,
+   "z": 45.11,
    "length_m": 4.8,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4494,8 +4516,8 @@
    "edge": 699,
    "name": "Berners Place",
    "kind": "road",
-   "x": -46.0,
-   "z": -439.61,
+   "x": -46.97,
+   "z": -439.3,
    "length_m": 16.3,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4504,8 +4526,8 @@
    "edge": 711,
    "name": "Kingly Court",
    "kind": "footway",
-   "x": -202.24,
-   "z": 87.47,
+   "x": -203.21,
+   "z": 87.78,
    "length_m": 9.8,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4514,8 +4536,8 @@
    "edge": 730,
    "name": "",
    "kind": "road",
-   "x": -116.63,
-   "z": -236.79,
+   "x": -117.6,
+   "z": -236.49,
    "length_m": 17.6,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4524,8 +4546,8 @@
    "edge": 733,
    "name": "Portland Mews",
    "kind": "road",
-   "x": -48.28,
-   "z": -131.03,
+   "x": -49.24,
+   "z": -130.72,
    "length_m": 10.3,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4534,8 +4556,8 @@
    "edge": 734,
    "name": "Portland Mews",
    "kind": "road",
-   "x": -79.04,
-   "z": -166.59,
+   "x": -80.0,
+   "z": -166.28,
    "length_m": 6.0,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4544,8 +4566,8 @@
    "edge": 736,
    "name": "",
    "kind": "road",
-   "x": -119.24,
-   "z": -149.28,
+   "x": -120.21,
+   "z": -148.98,
    "length_m": 9.5,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4554,8 +4576,8 @@
    "edge": 738,
    "name": "Wardour Mews",
    "kind": "road",
-   "x": -11.87,
-   "z": -200.58,
+   "x": -12.83,
+   "z": -200.28,
    "length_m": 7.4,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4564,8 +4586,8 @@
    "edge": 754,
    "name": "Farrier's Passage",
    "kind": "footway",
-   "x": -2.18,
-   "z": 162.63,
+   "x": -3.15,
+   "z": 162.93,
    "length_m": 13.9,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4574,8 +4596,8 @@
    "edge": 755,
    "name": "",
    "kind": "footway",
-   "x": 17.29,
-   "z": 171.6,
+   "x": 16.32,
+   "z": 171.91,
    "length_m": 6.1,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4584,8 +4606,8 @@
    "edge": 853,
    "name": "",
    "kind": "footway",
-   "x": 13.99,
-   "z": -451.37,
+   "x": 13.02,
+   "z": -451.07,
    "length_m": 23.0,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4594,8 +4616,8 @@
    "edge": 882,
    "name": "",
    "kind": "road",
-   "x": 122.71,
-   "z": -273.01,
+   "x": 121.74,
+   "z": -272.7,
    "length_m": 10.8,
    "opening_m": 4.0,
    "mapped_as_passage": false
@@ -4604,8 +4626,8 @@
    "edge": 921,
    "name": "Kingly Court",
    "kind": "pedestrian",
-   "x": -253.2,
-   "z": 47.68,
+   "x": -254.16,
+   "z": 47.98,
    "length_m": 11.8,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4614,8 +4636,8 @@
    "edge": 923,
    "name": "Kingly Court",
    "kind": "pedestrian",
-   "x": -223.29,
-   "z": 24.89,
+   "x": -224.26,
+   "z": 25.19,
    "length_m": 10.5,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4624,8 +4646,8 @@
    "edge": 932,
    "name": "Man In Moon Passage",
    "kind": "footway",
-   "x": -107.69,
-   "z": 354.07,
+   "x": -108.66,
+   "z": 354.38,
    "length_m": 9.4,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4634,8 +4656,8 @@
    "edge": 938,
    "name": "",
    "kind": "footway",
-   "x": 439.41,
-   "z": -348.03,
+   "x": 438.44,
+   "z": -347.73,
    "length_m": 19.0,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4644,8 +4666,8 @@
    "edge": 981,
    "name": "Dansey Place",
    "kind": "road",
-   "x": 269.73,
-   "z": 99.89,
+   "x": 268.76,
+   "z": 100.19,
    "length_m": 9.7,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4654,8 +4676,8 @@
    "edge": 983,
    "name": "Book Mews",
    "kind": "road",
-   "x": 427.38,
-   "z": -258.91,
+   "x": 426.41,
+   "z": -258.61,
    "length_m": 29.1,
    "opening_m": 4.0,
    "mapped_as_passage": false
@@ -4664,8 +4686,8 @@
    "edge": 984,
    "name": "Book Mews",
    "kind": "road",
-   "x": 426.49,
-   "z": -241.48,
+   "x": 425.53,
+   "z": -241.18,
    "length_m": 18.5,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4674,8 +4696,8 @@
    "edge": 1050,
    "name": "Cork Street Mews",
    "kind": "road",
-   "x": -413.32,
-   "z": 329.93,
+   "x": -414.28,
+   "z": 330.23,
    "length_m": 9.2,
    "opening_m": 4.0,
    "mapped_as_passage": true
@@ -4684,8 +4706,8 @@
    "edge": 1093,
    "name": "",
    "kind": "footway",
-   "x": 307.53,
-   "z": -158.37,
+   "x": 306.57,
+   "z": -158.06,
    "length_m": 13.6,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4694,8 +4716,8 @@
    "edge": 1096,
    "name": "Denman Place",
    "kind": "pedestrian",
-   "x": 36.87,
-   "z": 226.13,
+   "x": 35.9,
+   "z": 226.43,
    "length_m": 18.6,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4704,8 +4726,8 @@
    "edge": 1107,
    "name": "Sherwood Street",
    "kind": "road",
-   "x": -40.61,
-   "z": 208.72,
+   "x": -41.58,
+   "z": 209.02,
    "length_m": 4.9,
    "opening_m": 3.6,
    "mapped_as_passage": true
@@ -4714,8 +4736,8 @@
    "edge": 1110,
    "name": "",
    "kind": "footway",
-   "x": 25.97,
-   "z": 298.56,
+   "x": 25.0,
+   "z": 298.86,
    "length_m": 6.7,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4724,8 +4746,8 @@
    "edge": 1141,
    "name": "",
    "kind": "footway",
-   "x": 390.56,
-   "z": -317.81,
+   "x": 389.6,
+   "z": -317.51,
    "length_m": 2.3,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4734,8 +4756,8 @@
    "edge": 1144,
    "name": "Denmark Place",
    "kind": "footway",
-   "x": 417.98,
-   "z": -326.22,
+   "x": 417.02,
+   "z": -325.92,
    "length_m": 4.4,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4744,8 +4766,8 @@
    "edge": 1170,
    "name": "Greek Court",
    "kind": "footway",
-   "x": 359.66,
-   "z": -106.16,
+   "x": 358.69,
+   "z": -105.85,
    "length_m": 17.7,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4754,8 +4776,8 @@
    "edge": 1208,
    "name": "Tyler's Court",
    "kind": "footway",
-   "x": 66.82,
-   "z": -23.79,
+   "x": 65.86,
+   "z": -23.48,
    "length_m": 8.9,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -4764,8 +4786,8 @@
    "edge": 1240,
    "name": "",
    "kind": "footway",
-   "x": 490.12,
-   "z": -420.66,
+   "x": 489.15,
+   "z": -420.36,
    "length_m": 14.4,
    "opening_m": 2.2,
    "mapped_as_passage": true
@@ -5565,783 +5587,783 @@
  ],
  "trimmed_buildings": [
   {
-   "x": 404.4,
-   "z": -232.3,
+   "x": 403.4,
+   "z": -232.0,
    "area_removed_m2": 193.0
   },
   {
-   "x": 459.9,
-   "z": -284.4,
+   "x": 459.0,
+   "z": -284.1,
    "area_removed_m2": 1.3
   },
   {
-   "x": -369.0,
-   "z": -397.5,
+   "x": -369.9,
+   "z": -397.2,
    "area_removed_m2": 1.2
   },
   {
-   "x": -174.2,
-   "z": -434.3,
+   "x": -175.2,
+   "z": -434.0,
    "area_removed_m2": 1.2
   },
   {
-   "x": -489.6,
-   "z": -220.2,
+   "x": -490.5,
+   "z": -219.9,
    "area_removed_m2": 1.2
   },
   {
-   "x": 434.1,
-   "z": -359.2,
+   "x": 433.2,
+   "z": -358.9,
    "area_removed_m2": 26.2
   },
   {
-   "x": 442.1,
-   "z": -361.6,
+   "x": 441.1,
+   "z": -361.3,
    "area_removed_m2": 99.1
   },
   {
-   "x": -60.4,
-   "z": -423.7,
+   "x": -61.4,
+   "z": -423.4,
    "area_removed_m2": 65.1
   },
   {
-   "x": -338.5,
-   "z": -93.6,
+   "x": -339.5,
+   "z": -93.3,
    "area_removed_m2": 1.0
   },
   {
-   "x": 236.4,
-   "z": 111.2,
+   "x": 235.4,
+   "z": 111.5,
    "area_removed_m2": 0.9
   },
   {
-   "x": 402.4,
-   "z": 54.0,
+   "x": 401.5,
+   "z": 54.3,
    "area_removed_m2": 10.7
   },
   {
-   "x": -184.8,
-   "z": -70.2,
+   "x": -185.8,
+   "z": -69.9,
    "area_removed_m2": 3.5
   },
   {
-   "x": -158.9,
-   "z": -93.1,
+   "x": -159.9,
+   "z": -92.8,
    "area_removed_m2": 1.7
   },
   {
-   "x": -130.2,
-   "z": -8.4,
+   "x": -131.1,
+   "z": -8.1,
    "area_removed_m2": 5.5
   },
   {
-   "x": -157.1,
-   "z": -125.7,
+   "x": -158.1,
+   "z": -125.4,
    "area_removed_m2": 1.0
   },
   {
-   "x": 500.6,
-   "z": 388.1,
+   "x": 499.6,
+   "z": 388.4,
    "area_removed_m2": 3.3
   },
   {
-   "x": -97.6,
-   "z": -249.0,
+   "x": -98.6,
+   "z": -248.7,
    "area_removed_m2": 72.4
   },
   {
-   "x": -62.2,
-   "z": -131.4,
+   "x": -63.2,
+   "z": -131.1,
    "area_removed_m2": 1.7
   },
   {
-   "x": -48.5,
-   "z": -137.9,
+   "x": -49.4,
+   "z": -137.6,
    "area_removed_m2": 2.3
   },
   {
-   "x": -46.8,
-   "z": -131.7,
+   "x": -47.8,
+   "z": -131.4,
    "area_removed_m2": 41.2
   },
   {
-   "x": -81.9,
-   "z": -160.3,
+   "x": -82.8,
+   "z": -160.0,
    "area_removed_m2": 1.7
   },
   {
-   "x": 6.7,
-   "z": -73.7,
+   "x": 5.8,
+   "z": -73.4,
    "area_removed_m2": 3.2
   },
   {
-   "x": -256.0,
-   "z": -259.3,
+   "x": -256.9,
+   "z": -259.0,
    "area_removed_m2": 0.5
   },
   {
-   "x": -228.4,
-   "z": -189.6,
+   "x": -229.3,
+   "z": -189.3,
    "area_removed_m2": 1.0
   },
   {
-   "x": -181.4,
-   "z": -210.2,
+   "x": -182.4,
+   "z": -209.9,
    "area_removed_m2": 2.1
   },
   {
-   "x": -273.4,
-   "z": -194.2,
+   "x": -274.4,
+   "z": -193.9,
    "area_removed_m2": 1.0
   },
   {
-   "x": -327.1,
-   "z": -212.2,
+   "x": -328.1,
+   "z": -211.9,
    "area_removed_m2": 1.0
   },
   {
-   "x": -414.6,
-   "z": -241.4,
+   "x": -415.6,
+   "z": -241.1,
    "area_removed_m2": 12.0
   },
   {
-   "x": 481.5,
-   "z": -333.8,
+   "x": 483.4,
+   "z": -327.6,
+   "area_removed_m2": 22.0
+  },
+  {
+   "x": 480.5,
+   "z": -333.4,
    "area_removed_m2": 31.5
   },
   {
-   "x": -159.4,
-   "z": -336.0,
+   "x": -160.4,
+   "z": -335.7,
    "area_removed_m2": 35.7
   },
   {
-   "x": -231.9,
-   "z": -446.3,
+   "x": -232.9,
+   "z": -446.0,
    "area_removed_m2": 4.5
-  },
-  {
-   "x": 420.1,
-   "z": -216.4,
-   "area_removed_m2": 2.0
-  },
-  {
-   "x": -309.9,
-   "z": 250.7,
-   "area_removed_m2": 1.1
-  },
-  {
-   "x": 98.6,
-   "z": 35.4,
-   "area_removed_m2": 10.6
-  },
-  {
-   "x": 17.8,
-   "z": 61.0,
-   "area_removed_m2": 4.4
-  },
-  {
-   "x": -40.4,
-   "z": 9.5,
-   "area_removed_m2": 1.0
-  },
-  {
-   "x": 527.8,
-   "z": 311.8,
-   "area_removed_m2": 0.6
-  },
-  {
-   "x": 170.6,
-   "z": -170.8,
-   "area_removed_m2": 7.1
-  },
-  {
-   "x": 274.9,
-   "z": 334.4,
-   "area_removed_m2": 0.7
-  },
-  {
-   "x": 414.3,
-   "z": 329.2,
-   "area_removed_m2": 1.0
-  },
-  {
-   "x": 427.5,
-   "z": 353.9,
-   "area_removed_m2": 1.1
   },
   {
    "x": 419.1,
-   "z": -325.5,
+   "z": -216.1,
+   "area_removed_m2": 2.0
+  },
+  {
+   "x": -310.9,
+   "z": 251.0,
+   "area_removed_m2": 1.1
+  },
+  {
+   "x": 97.6,
+   "z": 35.7,
+   "area_removed_m2": 10.6
+  },
+  {
+   "x": 16.8,
+   "z": 61.3,
+   "area_removed_m2": 4.4
+  },
+  {
+   "x": -41.4,
+   "z": 9.8,
+   "area_removed_m2": 1.0
+  },
+  {
+   "x": 526.8,
+   "z": 312.1,
+   "area_removed_m2": 0.6
+  },
+  {
+   "x": 169.7,
+   "z": -170.5,
+   "area_removed_m2": 7.1
+  },
+  {
+   "x": 274.0,
+   "z": 334.7,
+   "area_removed_m2": 0.7
+  },
+  {
+   "x": 413.4,
+   "z": 329.5,
+   "area_removed_m2": 1.0
+  },
+  {
+   "x": 426.6,
+   "z": 354.2,
+   "area_removed_m2": 1.1
+  },
+  {
+   "x": 418.1,
+   "z": -325.2,
    "area_removed_m2": 9.7
   },
   {
-   "x": -92.0,
-   "z": 68.5,
+   "x": -92.9,
+   "z": 68.8,
    "area_removed_m2": 1.0
   },
   {
-   "x": 71.1,
-   "z": 96.4,
+   "x": 70.2,
+   "z": 96.7,
    "area_removed_m2": 2.0
   },
   {
-   "x": 137.4,
-   "z": 46.0,
+   "x": 136.5,
+   "z": 46.3,
    "area_removed_m2": 0.6
   },
   {
-   "x": 32.7,
-   "z": 150.7,
+   "x": 31.7,
+   "z": 151.0,
    "area_removed_m2": 4.1
   },
   {
-   "x": 12.0,
-   "z": -140.8,
+   "x": 11.0,
+   "z": -140.5,
    "area_removed_m2": 0.6
   },
   {
-   "x": 104.1,
-   "z": -11.0,
+   "x": 103.1,
+   "z": -10.7,
    "area_removed_m2": 4.2
   },
   {
-   "x": 65.2,
-   "z": -26.8,
+   "x": 64.2,
+   "z": -26.5,
    "area_removed_m2": 19.5
   },
   {
-   "x": 355.9,
-   "z": -104.0,
+   "x": 354.9,
+   "z": -103.7,
    "area_removed_m2": 3.1
   },
   {
-   "x": 361.9,
-   "z": -105.3,
+   "x": 361.0,
+   "z": -105.0,
    "area_removed_m2": 33.3
   },
   {
-   "x": 365.0,
-   "z": -110.6,
+   "x": 364.1,
+   "z": -110.3,
    "area_removed_m2": 1.8
   },
   {
-   "x": 66.2,
-   "z": -143.2,
+   "x": 65.3,
+   "z": -142.9,
    "area_removed_m2": 0.7
   },
   {
-   "x": 51.9,
-   "z": -202.1,
+   "x": 50.9,
+   "z": -201.8,
    "area_removed_m2": 1.0
   },
   {
-   "x": -0.7,
-   "z": -164.8,
+   "x": -1.7,
+   "z": -164.5,
    "area_removed_m2": 0.8
   },
   {
-   "x": 2.4,
-   "z": -160.2,
+   "x": 1.5,
+   "z": -159.9,
    "area_removed_m2": 1.4
   },
   {
-   "x": 8.5,
-   "z": -150.0,
+   "x": 7.6,
+   "z": -149.7,
    "area_removed_m2": 5.6
   },
   {
-   "x": -3.2,
-   "z": -304.1,
+   "x": -4.1,
+   "z": -303.8,
    "area_removed_m2": 1.0
   },
   {
-   "x": 203.3,
-   "z": 179.8,
+   "x": 202.3,
+   "z": 180.1,
    "area_removed_m2": 90.6
   },
   {
-   "x": 223.8,
-   "z": 325.8,
+   "x": 222.8,
+   "z": 326.1,
    "area_removed_m2": 1.0
   },
   {
-   "x": 468.1,
-   "z": 228.5,
+   "x": 467.1,
+   "z": 228.8,
    "area_removed_m2": 25.4
   },
   {
-   "x": 467.8,
-   "z": -407.2,
+   "x": 466.9,
+   "z": -406.9,
    "area_removed_m2": 31.3
   },
   {
-   "x": 183.5,
-   "z": -65.3,
+   "x": 182.6,
+   "z": -65.0,
    "area_removed_m2": 2.4
   },
   {
-   "x": 126.4,
-   "z": -126.6,
+   "x": 125.4,
+   "z": -126.3,
    "area_removed_m2": 1.0
   },
   {
-   "x": -354.9,
-   "z": -211.9,
+   "x": -355.9,
+   "z": -211.6,
    "area_removed_m2": 1.3
   },
   {
-   "x": -367.4,
-   "z": 55.0,
+   "x": -368.4,
+   "z": 55.3,
    "area_removed_m2": 0.7
   },
   {
-   "x": -483.6,
-   "z": 238.4,
+   "x": -484.6,
+   "z": 238.7,
    "area_removed_m2": 3.0
   },
   {
-   "x": -342.3,
-   "z": 74.3,
+   "x": -343.3,
+   "z": 74.6,
    "area_removed_m2": 21.5
   },
   {
-   "x": -438.5,
-   "z": 311.1,
+   "x": -439.4,
+   "z": 311.4,
    "area_removed_m2": 1.2
   },
   {
-   "x": -425.2,
-   "z": 320.7,
+   "x": -426.2,
+   "z": 321.0,
    "area_removed_m2": 44.4
   },
   {
-   "x": -431.8,
-   "z": 313.9,
+   "x": -432.8,
+   "z": 314.2,
    "area_removed_m2": 0.5
   },
   {
-   "x": 31.1,
-   "z": -259.6,
+   "x": 30.1,
+   "z": -259.3,
    "area_removed_m2": 2.1
   },
   {
-   "x": -111.2,
-   "z": 307.0,
+   "x": -112.1,
+   "z": 307.3,
    "area_removed_m2": 102.5
   },
   {
-   "x": -42.5,
-   "z": 355.8,
+   "x": -43.5,
+   "z": 356.1,
    "area_removed_m2": 36.6
   },
   {
-   "x": 147.0,
-   "z": -425.7,
+   "x": 146.1,
+   "z": -425.4,
    "area_removed_m2": 19.1
   },
   {
-   "x": -307.6,
-   "z": -192.5,
+   "x": -308.6,
+   "z": -192.2,
    "area_removed_m2": 1.0
   },
   {
-   "x": -193.2,
-   "z": -89.4,
+   "x": -194.2,
+   "z": -89.1,
    "area_removed_m2": 32.4
   },
   {
-   "x": -325.0,
-   "z": -81.3,
-   "area_removed_m2": 6.8
-  },
-  {
-   "x": -302.6,
-   "z": -86.2,
+   "x": -303.6,
+   "z": -85.9,
    "area_removed_m2": 0.9
   },
   {
-   "x": -226.1,
-   "z": 21.1,
+   "x": -227.1,
+   "z": 21.4,
    "area_removed_m2": 4.7
   },
   {
-   "x": -216.3,
-   "z": 34.4,
+   "x": -217.3,
+   "z": 34.7,
    "area_removed_m2": 33.5
   },
   {
-   "x": -171.1,
-   "z": 10.4,
+   "x": -172.0,
+   "z": 10.7,
    "area_removed_m2": 31.7
   },
   {
-   "x": -17.9,
-   "z": 44.5,
+   "x": -18.9,
+   "z": 44.8,
    "area_removed_m2": 1.3
   },
   {
-   "x": 42.1,
-   "z": -114.4,
+   "x": 41.1,
+   "z": -114.1,
    "area_removed_m2": 1.8
   },
   {
-   "x": 84.0,
-   "z": -42.3,
+   "x": 83.1,
+   "z": -42.0,
    "area_removed_m2": 19.2
   },
   {
-   "x": -4.9,
-   "z": -196.0,
+   "x": -5.9,
+   "z": -195.7,
    "area_removed_m2": 1.1
   },
   {
-   "x": -10.0,
-   "z": -201.6,
+   "x": -11.0,
+   "z": -201.3,
    "area_removed_m2": 29.5
   },
   {
-   "x": 417.8,
-   "z": -302.2,
+   "x": 416.9,
+   "z": -301.9,
    "area_removed_m2": 5.1
   },
   {
-   "x": 290.5,
-   "z": -196.1,
+   "x": 289.6,
+   "z": -195.8,
    "area_removed_m2": 30.1
   },
   {
-   "x": 288.1,
-   "z": -203.8,
+   "x": 287.1,
+   "z": -203.5,
    "area_removed_m2": 8.3
   },
   {
-   "x": 189.2,
-   "z": -29.1,
+   "x": 188.2,
+   "z": -28.7,
    "area_removed_m2": 3.5
   },
   {
-   "x": 81.4,
-   "z": -208.2,
+   "x": 80.4,
+   "z": -207.9,
    "area_removed_m2": 1.6
   },
   {
-   "x": 123.8,
-   "z": -273.5,
+   "x": 122.8,
+   "z": -273.2,
    "area_removed_m2": 44.1
   },
   {
-   "x": 179.7,
-   "z": -149.8,
+   "x": 178.8,
+   "z": -149.5,
    "area_removed_m2": 38.2
   },
   {
-   "x": 186.1,
-   "z": -130.1,
+   "x": 185.1,
+   "z": -129.8,
    "area_removed_m2": 25.3
   },
   {
-   "x": -73.3,
-   "z": 362.4,
+   "x": -74.3,
+   "z": 362.7,
    "area_removed_m2": 21.6
   },
   {
-   "x": -20.2,
-   "z": 303.2,
+   "x": -21.1,
+   "z": 303.5,
    "area_removed_m2": 61.9
   },
   {
-   "x": -129.2,
-   "z": 364.4,
+   "x": -130.2,
+   "z": 364.7,
    "area_removed_m2": 35.7
   },
   {
-   "x": -286.9,
-   "z": 169.1,
+   "x": -287.9,
+   "z": 169.4,
    "area_removed_m2": 34.6
   },
   {
-   "x": -341.0,
-   "z": -16.3,
+   "x": -342.0,
+   "z": -16.0,
    "area_removed_m2": 7.0
   },
   {
-   "x": -40.1,
-   "z": 208.3,
+   "x": -41.0,
+   "z": 208.6,
    "area_removed_m2": 17.7
   },
   {
-   "x": -255.1,
-   "z": 45.4,
+   "x": -256.0,
+   "z": 45.7,
    "area_removed_m2": 11.4
   },
   {
-   "x": -512.3,
-   "z": -221.4,
+   "x": -513.3,
+   "z": -221.1,
    "area_removed_m2": 4.8
   },
   {
-   "x": 21.1,
-   "z": 196.6,
+   "x": 20.2,
+   "z": 196.9,
    "area_removed_m2": 75.8
   },
   {
-   "x": -31.9,
-   "z": -425.8,
+   "x": -32.9,
+   "z": -425.5,
    "area_removed_m2": 1.0
   },
   {
-   "x": -277.3,
-   "z": -247.2,
+   "x": -278.3,
+   "z": -246.9,
    "area_removed_m2": 2.1
   },
   {
-   "x": -60.0,
-   "z": -138.6,
+   "x": -61.0,
+   "z": -138.3,
    "area_removed_m2": 2.2
   },
   {
-   "x": -45.9,
-   "z": -145.9,
+   "x": -46.9,
+   "z": -145.6,
    "area_removed_m2": 3.9
   },
   {
-   "x": -64.0,
-   "z": -158.8,
+   "x": -65.0,
+   "z": -158.5,
    "area_removed_m2": 4.3
   },
   {
-   "x": -73.7,
-   "z": -165.9,
+   "x": -74.6,
+   "z": -165.6,
    "area_removed_m2": 25.8
   },
   {
-   "x": -132.2,
-   "z": -153.2,
+   "x": -133.1,
+   "z": -152.9,
    "area_removed_m2": 38.2
   },
   {
-   "x": 16.2,
-   "z": -60.0,
+   "x": 15.2,
+   "z": -59.7,
    "area_removed_m2": 3.6
   },
   {
-   "x": 24.6,
-   "z": -63.7,
+   "x": 23.7,
+   "z": -63.4,
    "area_removed_m2": 1.1
   },
   {
-   "x": 39.8,
-   "z": 48.1,
+   "x": 38.8,
+   "z": 48.5,
    "area_removed_m2": 1.1
   },
   {
-   "x": -36.0,
-   "z": 64.2,
+   "x": -36.9,
+   "z": 64.5,
    "area_removed_m2": 0.9
   },
   {
-   "x": 7.3,
-   "z": 81.1,
+   "x": 6.3,
+   "z": 81.4,
    "area_removed_m2": 1.3
   },
   {
-   "x": 11.7,
-   "z": 176.3,
+   "x": 10.8,
+   "z": 176.6,
    "area_removed_m2": 16.7
   },
   {
-   "x": -2.5,
-   "z": 163.0,
+   "x": -3.4,
+   "z": 163.3,
    "area_removed_m2": 30.6
   },
   {
-   "x": 22.8,
-   "z": 160.3,
+   "x": 21.8,
+   "z": 160.6,
    "area_removed_m2": 1.6
   },
   {
-   "x": 199.0,
-   "z": -16.4,
+   "x": 198.0,
+   "z": -16.1,
    "area_removed_m2": 0.8
   },
   {
-   "x": 108.8,
-   "z": 81.0,
+   "x": 107.8,
+   "z": 81.3,
    "area_removed_m2": 13.3
   },
   {
-   "x": 46.7,
-   "z": 146.9,
+   "x": 45.7,
+   "z": 147.2,
    "area_removed_m2": 5.8
   },
   {
-   "x": -204.7,
-   "z": 79.3,
+   "x": -205.6,
+   "z": 79.6,
    "area_removed_m2": 21.5
   },
   {
-   "x": -252.2,
-   "z": 49.2,
+   "x": -253.1,
+   "z": 49.5,
    "area_removed_m2": 31.0
   },
   {
-   "x": -446.4,
-   "z": 330.5,
+   "x": -447.3,
+   "z": 330.8,
    "area_removed_m2": 1.0
   },
   {
-   "x": 355.8,
-   "z": -381.7,
+   "x": 354.8,
+   "z": -381.4,
    "area_removed_m2": 0.6
   },
   {
-   "x": 177.3,
-   "z": -422.3,
+   "x": 176.3,
+   "z": -422.0,
    "area_removed_m2": 2.0
   },
   {
-   "x": 15.2,
-   "z": -464.0,
+   "x": 14.2,
+   "z": -463.7,
    "area_removed_m2": 50.5
   },
   {
-   "x": -122.6,
-   "z": -445.9,
+   "x": -123.5,
+   "z": -445.6,
    "area_removed_m2": 45.8
   },
   {
-   "x": -197.1,
-   "z": -448.2,
+   "x": -198.0,
+   "z": -447.9,
    "area_removed_m2": 3.0
   },
   {
-   "x": -180.6,
-   "z": -448.2,
+   "x": -181.6,
+   "z": -447.9,
    "area_removed_m2": 4.5
   },
   {
-   "x": -211.2,
-   "z": -458.7,
+   "x": -212.1,
+   "z": -458.4,
    "area_removed_m2": 0.7
   },
   {
-   "x": 432.8,
-   "z": -240.6,
+   "x": 431.9,
+   "z": -240.3,
    "area_removed_m2": 32.8
   },
   {
-   "x": 289.1,
-   "z": 82.0,
+   "x": 288.1,
+   "z": 82.3,
    "area_removed_m2": 5.0
   },
   {
-   "x": 289.4,
-   "z": 92.7,
+   "x": 288.5,
+   "z": 93.0,
    "area_removed_m2": 21.8
   },
   {
-   "x": 309.7,
-   "z": 73.1,
+   "x": 308.7,
+   "z": 73.4,
    "area_removed_m2": 0.6
   },
   {
-   "x": 268.6,
-   "z": 98.0,
+   "x": 267.6,
+   "z": 98.3,
    "area_removed_m2": 36.5
   },
   {
-   "x": 272.2,
-   "z": 103.3,
+   "x": 271.2,
+   "z": 103.6,
    "area_removed_m2": 2.3
   },
   {
-   "x": 265.4,
-   "z": 122.2,
+   "x": 264.4,
+   "z": 122.5,
    "area_removed_m2": 2.2
   },
   {
-   "x": 268.9,
-   "z": 115.7,
+   "x": 268.0,
+   "z": 116.0,
    "area_removed_m2": 0.9
   },
   {
-   "x": 222.8,
-   "z": 138.8,
+   "x": 221.8,
+   "z": 139.1,
    "area_removed_m2": 7.7
   },
   {
-   "x": 237.4,
-   "z": 137.1,
+   "x": 236.4,
+   "z": 137.5,
    "area_removed_m2": 1.4
   },
   {
-   "x": 224.5,
-   "z": 185.6,
+   "x": 223.6,
+   "z": 185.9,
    "area_removed_m2": 18.2
   },
   {
-   "x": 374.9,
-   "z": -313.5,
+   "x": 374.0,
+   "z": -313.2,
    "area_removed_m2": 5.0
   },
   {
-   "x": 326.2,
-   "z": -352.7,
+   "x": 325.2,
+   "z": -352.4,
    "area_removed_m2": 1.0
   },
   {
-   "x": 304.1,
-   "z": -165.8,
+   "x": 303.1,
+   "z": -165.5,
    "area_removed_m2": 29.9
   },
   {
-   "x": 482.1,
-   "z": 421.8,
+   "x": 481.2,
+   "z": 422.1,
    "area_removed_m2": 5.9
   },
   {
-   "x": 460.9,
-   "z": -153.1,
+   "x": 459.9,
+   "z": -152.8,
    "area_removed_m2": 1.6
   },
   {
-   "x": 463.7,
-   "z": -156.1,
+   "x": 462.7,
+   "z": -155.8,
    "area_removed_m2": 1.0
   },
   {
-   "x": 429.6,
-   "z": -139.4,
+   "x": 428.6,
+   "z": -139.0,
    "area_removed_m2": 1.3
   },
   {
-   "x": 453.1,
-   "z": -143.1,
+   "x": 452.1,
+   "z": -142.8,
    "area_removed_m2": 2.1
   },
   {
-   "x": 459.6,
-   "z": -151.6,
+   "x": 458.6,
+   "z": -151.3,
    "area_removed_m2": 1.2
   },
   {
-   "x": 339.0,
-   "z": -354.0,
+   "x": 338.1,
+   "z": -353.7,
    "area_removed_m2": 7.4
   },
   {
-   "x": 334.7,
-   "z": -369.6,
+   "x": 333.7,
+   "z": -369.3,
    "area_removed_m2": 7.4
   },
   {
-   "x": 483.0,
-   "z": 121.3,
+   "x": 482.0,
+   "z": 121.6,
    "area_removed_m2": 15.2
   },
   {
-   "x": 512.0,
-   "z": 152.0,
+   "x": 511.0,
+   "z": 152.3,
    "area_removed_m2": 1.1
   }
  ],
@@ -6360,7 +6382,7 @@
  },
  "helipads": {
   "count": 8,
-  "flatness_checked_against_lidar": false
+  "flatness_checked_against_lidar": true
  },
  "routes": {
   "boundary": {
@@ -6412,33 +6434,37 @@
  },
  "checks": {
   "passed": true,
+  "paint_above_ground_m": [
+   0.0187,
+   0.0218
+  ],
   "load": {
    "children": [
     "Ground",
     "Buildings",
     "Markings"
    ],
-   "colliders": 608,
-   "collision_triangles": 155807,
-   "mesh_instances": 570,
+   "colliders": 609,
+   "collision_triangles": 177976,
+   "mesh_instances": 574,
    "physics_engine": "Jolt Physics",
-   "render_triangles": 182650,
+   "render_triangles": 238759,
    "scene_root": "Soho",
    "triangles_by_group": {
-    "Buildings": 40742,
-    "Ground": 115065,
-    "Markings": 26843
+    "Buildings": 40744,
+    "Ground": 137232,
+    "Markings": 60783
    }
   },
   "rays": {
    "by_surface": {
-    "pavement": 43,
-    "road": 12422
+    "pavement": 36,
+    "road": 12432
    },
    "height_errors_over_tolerance": 0,
    "holes": 0,
-   "max_height_error_m": 0.0043,
-   "samples": 12465,
+   "max_height_error_m": 0.0105,
+   "samples": 12468,
    "tolerance_m": 0.03
   },
   "ray_holes": [],
@@ -6453,7 +6479,7 @@
    ],
    "clearance_m": 0.35,
    "edges": 802,
-   "length_m": 22390.8
+   "length_m": 22402.8
   },
   "route_sweep": {
    "boundary": {

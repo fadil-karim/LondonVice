@@ -37,12 +37,19 @@ NZ = int(math.ceil((RECT_NN[1] - RECT_NN[0]) / CELL))   # 125
 
 
 class Terrain:
-    """Ground height: bilinear on an 8 m grid of smoothed LiDAR terrain (or flat without LiDAR).
+    """Ground height: flat triangles on an 8 m grid of smoothed LiDAR terrain (or flat without LiDAR).
 
-    Every mesh, marking and data file takes its heights from here, so they agree to the millimetre.
+    Each cell of the grid is two triangles, split from its south-west corner to its north-east
+    one, and the ground is exactly those triangles: the ground mesh is cut along the same
+    lines (split_cells) and so are the road markings (slice_triangles), so that every mesh,
+    marking and data file agrees to the millimetre. A smooth patch across each cell would
+    read the same on gentle made-up slopes, but on real ground a flat triangle of the mesh
+    can sit centimetres off it, and paint laid 2 cm above the road ends up under it.
     """
 
-    def __init__(self, lidar=None, sigma: float = 3.5):
+    def __init__(self, lidar=None, sigma: float = 3.5, ground=None):
+        """ground: the street-level ground on the LiDAR grid (lidar.street_ground), used in
+        place of the terrain model as it comes."""
         self.has_lidar = lidar is not None
         self.grid = np.zeros((NZ + 1, NX + 1), dtype=np.float64)   # [j north-up index, i]
         self.base_elevation = 0.0
@@ -50,7 +57,7 @@ class Terrain:
             from scipy import ndimage
             import lidar as lidar_mod
 
-            dtm = lidar_mod.fill_nan_nearest(lidar.dtm.astype(np.float64))
+            dtm = ground if ground is not None else lidar_mod.fill_nan_nearest(lidar.dtm.astype(np.float64))
             smooth = ndimage.gaussian_filter(dtm, sigma=sigma, mode="nearest")
             self.base_elevation = float(math.floor(float(smooth.min())))
             h, w = smooth.shape
@@ -72,8 +79,10 @@ class Terrain:
         tx = fx - i
         tn = fn - j
         g = self.grid
-        return (g[j, i] * (1 - tx) * (1 - tn) + g[j, i + 1] * tx * (1 - tn)
-                + g[j + 1, i] * (1 - tx) * tn + g[j + 1, i + 1] * tx * tn)
+        sw, se, nw, ne = g[j, i], g[j, i + 1], g[j + 1, i], g[j + 1, i + 1]
+        return np.where(tx >= tn,
+                        sw + tx * (se - sw) + tn * (ne - se),        # the triangle south-east of the split
+                        sw + tn * (nw - sw) + tx * (ne - nw))        # the one north-west of it
 
     def y1(self, x: float, n: float) -> float:
         return float(self.y(np.array([x]), np.array([n]))[0])
@@ -117,17 +126,35 @@ def make_layers(low, road, greens, plazas):
     }
 
 
-def split_cells(geom):
-    """Cut a geometry on the 8 m grid. Returns [(ix, iz, polygon)], iz counted from the south."""
+def split_cells(geom, halves: bool = True):
+    """Cut a geometry on the 8 m grid, and each cell along the terrain's split from its south-west
+    corner to its north-east one, so that every piece lies in one flat triangle of the ground.
+    Returns [(ix, iz, polygon)], iz counted from the south. halves=False leaves cells whole,
+    which is all that flat ground needs."""
     out = []
+
+    def keep(g, i0, j0):
+        for p in _polys(g):
+            if p.area > 1e-5:
+                out.append((i0, j0, p))
 
     def rec(g, i0, i1, j0, j1):
         if g.is_empty:
             return
         if i1 - i0 == 1 and j1 - j0 == 1:
+            if not halves:
+                keep(g, i0, j0)
+                return
+            xa, xb = RECT_X[0] + i0 * CELL, RECT_X[0] + i1 * CELL
+            na, nb = RECT_NN[0] + j0 * CELL, RECT_NN[0] + j1 * CELL
             for p in _polys(g):
-                if p.area > 1e-5:
-                    out.append((i0, j0, p))
+                c = np.asarray(p.exterior.coords)[:, :2]
+                side = (c[:, 0] - xa) - (c[:, 1] - na)             # above zero: south-east of the split
+                if side.min() >= -1e-9 or side.max() <= 1e-9:
+                    keep(p, i0, j0)
+                else:
+                    keep(p.intersection(Polygon([(xa, na), (xb, na), (xb, nb)])), i0, j0)
+                    keep(p.intersection(Polygon([(xa, na), (xb, nb), (xa, nb)])), i0, j0)
             return
         if i1 - i0 >= j1 - j0:
             mid = (i0 + i1) // 2
@@ -146,6 +173,88 @@ def split_cells(geom):
 
     rec(geom, 0, NX, 0, NZ)
     return out
+
+
+# Where the ground changes from one flat triangle to the next: three families of lines, CELL apart.
+CREASES = (
+    (np.array([1.0, 0.0]), RECT_X[0]),                           # lines of constant x
+    (np.array([0.0, 1.0]), RECT_NN[0]),                          # lines of constant n
+    (np.array([1.0, -1.0]), RECT_X[0] - RECT_NN[0]),             # the split in each cell: x - n constant
+)
+
+
+def split_line(points: np.ndarray) -> np.ndarray:
+    """A line (k, 2) in plan with a point added wherever it passes from one flat triangle of the
+    ground to the next, so that a ribbon laid along it bends where the ground does."""
+    p = np.asarray(points, dtype=np.float64)
+    out = [p[:1]]
+    for a, b in zip(p[:-1], p[1:]):
+        ts = []
+        for along, origin in CREASES:
+            ua, ub = float(a @ along) - origin, float(b @ along) - origin
+            if abs(ub - ua) < 1e-9:
+                continue
+            lines = np.arange(math.floor(min(ua, ub) / CELL) + 1, math.ceil(max(ua, ub) / CELL)) * CELL
+            ts.extend(((lines - ua) / (ub - ua)).tolist())
+        last = 0.0
+        length = float(np.hypot(*(b - a)))
+        for t in sorted(ts):
+            if (t - last) * length > 0.02 and (1.0 - t) * length > 0.02:      # no slivers
+                out.append((a + (b - a) * t)[None])
+                last = t
+        out.append(b[None])
+    return np.concatenate(out)
+
+
+def slice_triangles(tris: np.ndarray) -> np.ndarray:
+    """Cut triangles (m, 3, 2) in plan along the grid lines and the terrain's split in every cell,
+    so that each one that comes out lies in one flat triangle of the ground. Winding is kept."""
+    eps = 1e-7
+    tris = np.asarray(tris, dtype=np.float64).reshape(-1, 3, 2)
+    for along, origin in CREASES:
+        done = []
+        todo = tris
+        while len(todo):
+            u = todo @ along - origin                             # (m, 3)
+            lo, hi = u.min(axis=1), u.max(axis=1)
+            first = np.floor((lo + eps) / CELL)
+            crosses = np.floor((hi - eps) / CELL) > first
+            done.append(todo[~crosses])
+            t, u = todo[crosses], u[crosses]
+            if not len(t):
+                break
+            s = u - ((first[crosses] + 1.0) * CELL)[:, None]      # signed distance of each corner from the cut
+            on = np.abs(s) <= eps
+            # a corner on the cut, the other two either side of it: two triangles through that corner
+            through = on.any(axis=1)
+            pieces = []
+            if through.any():
+                tt, ss = t[through], s[through]
+                k = np.argmax(on[through], axis=1)
+                rows = np.arange(len(tt))
+                a, b, c = tt[rows, k], tt[rows, (k + 1) % 3], tt[rows, (k + 2) % 3]
+                sb, sc = ss[rows, (k + 1) % 3], ss[rows, (k + 2) % 3]
+                p = b + (c - b) * (sb / (sb - sc))[:, None]
+                pieces += [np.stack([a, b, p], axis=1), np.stack([a, p, c], axis=1)]
+            # one corner alone on its side: a triangle off that corner and a four-sided rest
+            rest = ~through
+            if rest.any():
+                tt, ss = t[rest], s[rest]
+                above = ss > 0
+                alone_above = above.sum(axis=1) == 1
+                k = np.where(alone_above, np.argmax(above, axis=1), np.argmax(~above, axis=1))
+                rows = np.arange(len(tt))
+                a, b, c = tt[rows, k], tt[rows, (k + 1) % 3], tt[rows, (k + 2) % 3]
+                sa, sb, sc = ss[rows, k], ss[rows, (k + 1) % 3], ss[rows, (k + 2) % 3]
+                p = a + (b - a) * (sa / (sa - sb))[:, None]
+                q = a + (c - a) * (sa / (sa - sc))[:, None]
+                pieces += [np.stack([a, p, q], axis=1), np.stack([p, b, c], axis=1), np.stack([p, c, q], axis=1)]
+            todo = np.concatenate(pieces)
+            area2 = (todo[:, 1, 0] - todo[:, 0, 0]) * (todo[:, 2, 1] - todo[:, 0, 1]) \
+                - (todo[:, 1, 1] - todo[:, 0, 1]) * (todo[:, 2, 0] - todo[:, 0, 0])
+            todo = todo[np.abs(area2) > 1e-10]
+        tris = np.concatenate(done) if done else tris
+    return tris
 
 
 def triangulate(poly: Polygon):
@@ -181,7 +290,7 @@ def build_mesh(layers: dict, terrain: Terrain, low):
         geom = layers.get(kind)
         if geom is None or geom.is_empty:
             continue
-        for ix, iz, piece in split_cells(geom):
+        for ix, iz, piece in split_cells(geom, halves=terrain.has_lidar):
             verts, idx = triangulate(piece)
             if len(idx) == 0:
                 continue

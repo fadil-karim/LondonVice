@@ -176,3 +176,4 @@ owner-supplied records: never edit, reformat, trim or regenerate them.
 | v1.0 | 2026-12-26 | 1 | Soho on four wheels, ready to drive |
 | v1.1 | 2026-12-27 | 1 | The Warden gets a body of its own |
 | v1.2 | 2026-12-30 | 2 | Out of the car and onto the range |
+| v1.3 | 2026-12-31 | 3 | Soho gets its real hills and rooftops |

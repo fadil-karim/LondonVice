@@ -21,6 +21,9 @@ var atlas: Dictionary = {}
 var rect: Rect2 = Rect2(-530.0, -500.0, 1060.0, 1000.0)
 ## Corners of the playable area, as [x, z] pairs.
 var boundary: Array = []
+## How far the build moved the streets to make them sit on the height survey: nothing
+## without one. A spot picked by eye on the map as first drawn has to move with them.
+var shift: Vector3 = Vector3.ZERO
 
 var _seg_a: PackedVector2Array = PackedVector2Array()
 var _seg_b: PackedVector2Array = PackedVector2Array()
@@ -48,6 +51,10 @@ func load_soho() -> bool:
 		rect = Rect2(float(r["xmin"]), float(r["zmin"]), float(r["xmax"]) - float(r["xmin"]), float(r["zmax"]) - float(r["zmin"]))
 	edges = roads_doc.get("edges", [])
 	nodes = roads_doc.get("nodes", [])
+	var alignment: Dictionary = _read("report.json").get("alignment", {})
+	if bool(alignment.get("applied", false)):
+		# East is +x; north is -z.
+		shift = Vector3(float(alignment.get("dx_east_m", 0.0)), 0.0, -float(alignment.get("dn_north_m", 0.0)))
 	_index_streets()
 	available = true
 	return true
@@ -65,6 +72,50 @@ func place_transform(place_name: String) -> Transform3D:
 static func spot_transform(spot: Dictionary) -> Transform3D:
 	var heading: float = deg_to_rad(float(spot.get("heading_deg", 0.0)))
 	return Transform3D(Basis(Vector3.UP, -heading), Vector3(float(spot["x"]), float(spot.get("y", 0.0)), float(spot["z"])))
+
+
+## How high the ground is under a spot: the road, the pavement or the grass, whatever
+## roof or awning hangs over it. NAN where there is no ground. Ask in a physics frame,
+## once the map has been in the world for a frame or two.
+static func ground_under(space: PhysicsDirectSpaceState3D, at: Vector3) -> float:
+	var ray: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
+	ray.collision_mask = 1
+	ray.from = Vector3(at.x, 400.0, at.z)
+	ray.to = Vector3(at.x, -100.0, at.z)
+	var not_ground: Array[RID] = []
+	for attempt: int in 12:
+		ray.exclude = not_ground
+		var hit: Dictionary = space.intersect_ray(ray)
+		if hit.is_empty():
+			return NAN
+		# Buildings, and the solid things stood about the map, all say "building".
+		if str((hit["collider"] as Object).get_meta(&"surface", "")) != "building":
+			return (hit["position"] as Vector3).y
+		not_ground.append(hit["rid"])
+	return NAN
+
+
+## Where something on four wheels has to be to stand on the ground under them: the same
+## spot, turned the same way, leaning as the ground leans. `wheels` are its own points
+## front left, front right, rear left, rear right; only where they are across and along
+## counts. Comes back unchanged where there is no ground under one of them.
+static func stand_on_ground(space: PhysicsDirectSpaceState3D, xform: Transform3D, wheels: Array[Vector3]) -> Transform3D:
+	var feet: Array[Vector3] = []
+	for wheel: Vector3 in wheels:
+		var at: Vector3 = xform * Vector3(wheel.x, 0.0, wheel.z)
+		var y: float = ground_under(space, at)
+		if is_nan(y):
+			return xform
+		feet.append(Vector3(at.x, y, at.z))
+	var centre: Vector3 = (feet[0] + feet[1] + feet[2] + feet[3]) * 0.25
+	var back: Vector3 = ((feet[2] + feet[3]) - (feet[0] + feet[1])).normalized()
+	var right: Vector3 = ((feet[1] + feet[3]) - (feet[0] + feet[2])).normalized()
+	var up: Vector3 = back.cross(right).normalized()
+	if up.y < 0.95:
+		# Steeper than any street: something is wrong under it, so it stays level.
+		return Transform3D(xform.basis, Vector3(xform.origin.x, centre.y, xform.origin.z))
+	right = up.cross(back).normalized()
+	return Transform3D(Basis(right, up, back), Vector3(xform.origin.x, centre.y, xform.origin.z))
 
 
 ## The named street nearest to `at`, or {} when none is within reach. Roads win over

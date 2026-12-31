@@ -9,12 +9,15 @@ extends Node3D
 
 const Target := preload("res://src/weapons/target.gd")
 const Bank := preload("res://src/audio/sound_bank.gd")
+const MapData := preload("res://src/world/map_data.gd")
 
 ## Where the range stands on the proving ground: the middle of the firing line, and the
 ## compass heading the shooter faces.
 const PROVING_LINE := Vector3(20.0, 0.0, -4.0)
 const PROVING_HEADING := 0.0
-## In Soho: a spot in Argyll Street and the heading down it, away from Oxford Street.
+## In Soho: a spot in Argyll Street and the heading down it, away from Oxford Street. The
+## spot was picked on the map as first drawn, so it moves by however far the streets were
+## later moved, and its height is whatever the ground is there.
 const SOHO_LINE := Vector3(-411.4, 0.0, -232.6)
 const SOHO_HEADING := 151.0
 const LAYER_WORLD := 1
@@ -24,7 +27,6 @@ var targets: Array[Node3D] = []
 var firing_point: Transform3D = Transform3D.IDENTITY
 
 var _impacts: Node = null
-var _ray: PhysicsRayQueryParameters3D = null
 
 
 ## Lays the range out on the flat proving ground.
@@ -55,8 +57,8 @@ func build_on_proving_ground() -> void:
 
 ## Stands a few targets in Argyll Street. The ground is found by looking for it, so call
 ## this once the map is in the world; it waits for the physics to know about the map.
-func build_in_soho() -> void:
-	firing_point = Transform3D(Basis(Vector3.UP, -deg_to_rad(SOHO_HEADING)), SOHO_LINE)
+func build_in_soho(map: RefCounted) -> void:
+	firing_point = Transform3D(Basis(Vector3.UP, -deg_to_rad(SOHO_HEADING)), SOHO_LINE + (map.get(&"shift") as Vector3))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var floor_y: float = _ground_under(firing_point.origin)
@@ -120,17 +122,9 @@ func _add_target(offset: Vector3, kind: StringName, find_ground: bool = false) -
 		_wire(target, get_meta(&"ballistics"))
 
 
+## The street under a spot, at whatever height it lies; a roof or an awning is not it.
 func _ground_under(at: Vector3) -> float:
-	if _ray == null:
-		_ray = PhysicsRayQueryParameters3D.new()
-		_ray.collision_mask = LAYER_WORLD
-	_ray.from = Vector3(at.x, 6.0, at.z)
-	_ray.to = Vector3(at.x, -6.0, at.z)
-	var hit: Dictionary = get_world_3d().direct_space_state.intersect_ray(_ray)
-	# A roof or an awning is not the street.
-	if hit.is_empty() or (hit["position"] as Vector3).y > 1.5:
-		return NAN
-	return (hit["position"] as Vector3).y
+	return MapData.ground_under(get_world_3d().direct_space_state, at)
 
 
 ## The firing line: a painted strip, `width` metres long.

@@ -7,6 +7,7 @@ extends Node
 ## control inputs and camera moves; see `_run`.
 
 const MAIN := preload("res://scenes/main.tscn")
+const MapData := preload("res://src/world/map_data.gd")
 ## Frames drawn before each picture, enough for the sky's light to settle after a change of hour.
 const DRAWN_FRAMES := 12
 
@@ -174,11 +175,31 @@ func _run() -> void:
 				seen += 1
 				var out: Vector3 = Vector3(float(exit["dir_x"]), 0.0, float(exit["dir_z"]))
 				var heading: float = rad_to_deg(atan2(out.x, -out.z))
-				var at: Dictionary = {"x": float(exit["x"]) - out.x * 16.0, "y": 0.3, "z": float(exit["z"]) - out.z * 16.0, "heading_deg": heading}
+				# Sixteen metres back from the tape, on the road as high as it is there.
+				var back: Vector3 = Vector3(float(exit["x"]) - out.x * 16.0, 0.0, float(exit["z"]) - out.z * 16.0)
+				await get_tree().physics_frame
+				var floor_y: float = MapData.ground_under(world.get_world_3d().direct_space_state, back)
+				if is_nan(floor_y):
+					floor_y = float(exit.get("y", 0.0))
+				var at: Dictionary = {"x": back.x, "y": floor_y + 0.3, "z": back.z, "heading_deg": heading}
 				car.call(&"place", map.spot_transform(at))
+				camera.make_current()
 				camera.call(&"snap")
 				await _wait(1.6)
 				await _shot("cordon_%d" % seen)
+				# And from the pavement side with nothing in the way: the patrol car on its
+				# wheels, the posts on the ground and the tape along them.
+				var middle: Vector3 = Vector3(float(exit["x"]), float(exit.get("y", 0.0)), float(exit["z"]))
+				var across: Vector3 = Vector3.UP.cross(-out).normalized()
+				var stand: Vector3 = middle - out * 9.5 + across * 4.0
+				var stand_y: float = MapData.ground_under(world.get_world_3d().direct_space_state, stand)
+				var eye: Camera3D = _eye()
+				eye.fov = 50.0
+				eye.global_position = Vector3(stand.x, (middle.y if is_nan(stand_y) else stand_y) + 1.25, stand.z)
+				eye.look_at(middle - out * 2.6 + Vector3(0.0, 0.55, 0.0), Vector3.UP)
+				eye.make_current()
+				await _frames(4)
+				await _shot("cordon_%d_close" % seen)
 		"menu":
 			var menu: CanvasLayer = main.get(&"pause_menu")
 			menu.call(&"open")

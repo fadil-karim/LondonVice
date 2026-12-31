@@ -121,7 +121,7 @@ godot --headless --path . --fixed-fps 120 res://tests/run_tests.tscn      # car,
 godot --headless --path . --fixed-fps 120 res://tests/run_tests.tscn -- figure   # one suite: car, foot, weapons or figure
 godot --headless --path . --fixed-fps 120 res://tests/drive_route.tscn    # Oxford Circus to Cambridge Circus
 godot --headless --path . --fixed-fps 120 res://tests/drive_route.tscn -- via=golden_square,soho_square,old_compton_street label=backstreets
-godot --headless --path . --fixed-fps 120 res://tests/probe_world.tscn    # parked vehicles and the cordon
+godot --headless --path . --fixed-fps 120 res://tests/probe_world.tscn    # what stands in Soho: parked vehicles, the cordon, the range
 godot --headless --path . res://tests/check_sound.tscn                    # levels and loop joins of every sound
 godot --headless --path . res://tests/check_model.tscn                    # the car model against the physics
 godot --headless --path . --fixed-fps 120 res://tests/check_controls.tscn # on foot, played through real key, mouse and controller presses

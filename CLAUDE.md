@@ -104,7 +104,11 @@ to handling, physics or the map, run all of these (commands in `README.md`):
   quietly break another.
 - `tests/drive_route.tscn`, main roads and back streets: Oxford Circus to
   Cambridge Circus with no fall-through, no snag and no knock.
-- `tests/probe_world.tscn`: parked vehicles settled, cordon in place.
+- `tests/probe_world.tscn`: what stands in Soho, each thing measured against the
+  ground found under it, so it holds on flat ground and on real ground alike.
+  Parked vehicles asleep on their wheels, patrol cars on theirs and no two in one
+  place, every road out taped off with its posts on the ground, the range's
+  targets standing in Argyll Street. It ends `WORLD OK` or says what is wrong.
 - `tests/check_model.tscn`: the car model against the handling file. Wheels
   where the physics has them, lamps on both sides, arches that clear the tyres.
   Run it after changing the model, the wheel size, wheelbase, track,

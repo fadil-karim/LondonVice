@@ -119,7 +119,7 @@ func _ready() -> void:
 	if bool(world.get(&"proving_ground")):
 		firing_range.call(&"build_on_proving_ground")
 	else:
-		firing_range.call(&"build_in_soho")
+		firing_range.call(&"build_in_soho", world.get(&"map"))
 
 	player = Player.new()
 	player.name = "Player"

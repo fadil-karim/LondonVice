@@ -136,8 +136,34 @@ const FIRST_PAD: Dictionary = {
 }
 const BINDINGS_VERSION := 2
 
+## What works the menus on a controller. Moving about them with the D-pad and the left
+## stick is how the engine's menus come; choosing with the bottom button and going back
+## with the right one is not, and without it a menu could be moved through but never used.
+const MENU_INPUTS: Dictionary = {
+	&"ui_accept": [{"button": JOY_BUTTON_A}],
+	&"ui_cancel": [{"button": JOY_BUTTON_B}],
+	&"ui_up": [{"button": JOY_BUTTON_DPAD_UP}, {"axis": JOY_AXIS_LEFT_Y, "sign": -1}],
+	&"ui_down": [{"button": JOY_BUTTON_DPAD_DOWN}, {"axis": JOY_AXIS_LEFT_Y, "sign": 1}],
+	&"ui_left": [{"button": JOY_BUTTON_DPAD_LEFT}, {"axis": JOY_AXIS_LEFT_X, "sign": -1}],
+	&"ui_right": [{"button": JOY_BUTTON_DPAD_RIGHT}, {"axis": JOY_AXIS_LEFT_X, "sign": 1}],
+}
+
 const STICK_DEADZONE := 0.18
 const TRIGGER_DEADZONE := 0.04
+## Controls that are read by how far they are pushed, from the first of their travel. Every
+## other control is either down or up.
+const BY_HOW_FAR: Array[StringName] = [
+	&"accelerate", &"brake", &"steer_left", &"steer_right", &"handbrake", &"lean_forward", &"lean_back",
+	&"heli_climb", &"heli_descend", &"heli_turn_left", &"heli_turn_right",
+	&"heli_tilt_forward", &"heli_tilt_back", &"heli_tilt_left", &"heli_tilt_right",
+	&"walk_forward", &"walk_back", &"walk_left", &"walk_right",
+	&"look_left", &"look_right", &"look_up", &"look_down",
+]
+## How far a trigger or a stick has to go before a control that is only down or up counts as
+## down. A finger resting on a trigger must not bring the weapon up or fire it, and a stick
+## nudged in passing must not set off what was put on it.
+const TRIGGER_PRESS := 0.15
+const STICK_PRESS := 0.5
 ## A stick click that is let go within this many ticks starts a sprint that carries on by
 ## itself; held longer, it is a sprint for as long as it is held.
 const SPRINT_HOLD_TICKS := 42
@@ -209,6 +235,7 @@ func _ready() -> void:
 		_index[action["id"]] = action
 	reset_to_defaults(false)
 	_load()
+	_apply_menus()
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
 	for id: int in Input.get_connected_joypads():
 		_pads[id] = _describe(id)
@@ -434,6 +461,13 @@ func binding_text(action: StringName, slot: StringName) -> String:
 	return "-"
 
 
+## What the button that chooses (`ui_accept`) or goes back (`ui_cancel`) in the menus is
+## called on the controller in use.
+func menu_prompt(action: StringName) -> String:
+	var names: StringName = Pads.XBOX if pad_family == Pads.UNKNOWN else pad_family
+	return Pads.button_name(names, int(((MENU_INPUTS[action] as Array)[0] as Dictionary)["button"]))
+
+
 ## One line for the controls page saying which controller is in use.
 func pad_line() -> String:
 	if pad_id < 0:
@@ -605,8 +639,8 @@ func _apply(action: StringName) -> void:
 					InputMap.action_add_event(action, named)
 		else:
 			InputMap.action_add_event(action, event)
-		if binding.has("axis") and int(binding["axis"]) < JOY_AXIS_TRIGGER_LEFT:
-			deadzone = STICK_DEADZONE
+		if binding.has("axis"):
+			deadzone = _starts_at(action, int(binding["axis"]) < JOY_AXIS_TRIGGER_LEFT)
 	InputMap.action_set_deadzone(action, deadzone)
 	_forget_raw(action)
 	var raw: Dictionary = entry.get(DEVICE_RAW, {})
@@ -620,6 +654,15 @@ func _apply(action: StringName) -> void:
 		if not _raw_axes.has(axis):
 			_raw_axes[axis] = []
 		(_raw_axes[axis] as Array).append([action, int(raw.get("sign", 1)), float(int(raw.get("rest", 0)))])
+
+
+## How far along an axis a control begins: the first of its travel for one read by how far
+## it is pushed, a deliberate press for one that is only down or up. `on_stick` is false
+## for a trigger.
+func _starts_at(action: StringName, on_stick: bool) -> float:
+	if action in BY_HOW_FAR:
+		return STICK_DEADZONE if on_stick else TRIGGER_DEADZONE
+	return STICK_PRESS if on_stick else TRIGGER_PRESS
 
 
 func _forget_raw(action: StringName) -> void:
@@ -647,6 +690,26 @@ func _reapply_if_needed() -> void:
 		_by_pad = needed
 		for action: Dictionary in ACTIONS:
 			_apply(action["id"])
+		_apply_menus()
+
+
+## Sets what works the menus on a controller. Like the game's own controls, the menus
+## answer to every controller until something with no layout is plugged in, whose buttons
+## and axes are only numbers, and to each recognised one by name for as long as it stays.
+## What the keyboard does in the menus is left as the engine has it.
+func _apply_menus() -> void:
+	var ids: Array = [-1]
+	if _by_pad:
+		ids = _pads.keys().filter(func(id: int) -> bool: return bool((_pads[id] as Dictionary)["known"]))
+	for action: StringName in MENU_INPUTS.keys():
+		for event: InputEvent in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				InputMap.action_erase_event(action, event)
+		for binding: Dictionary in MENU_INPUTS[action]:
+			for id: int in ids:
+				var event: InputEvent = _event_from(binding)
+				event.device = id
+				InputMap.action_add_event(action, event)
 
 
 ## Presses an action by hand, as far as `strength`, or lets it go at zero. It goes through
@@ -704,14 +767,17 @@ func _raw_axis(motion: InputEventJoypadMotion) -> void:
 		var along: float = float(entry[1])
 		var rest: float = float(entry[2])
 		var strength: float = 0.0
+		# How far it has gone from where it rests, before any of that is set aside.
+		var travel: float = 0.0
 		if rest != 0.0:
 			# From the end it rests at to the other, as a trigger or a pedal goes.
-			strength = clampf((motion.axis_value - rest) * along / 2.0, 0.0, 1.0)
-			strength = 0.0 if strength < TRIGGER_DEADZONE else strength
+			travel = clampf((motion.axis_value - rest) * along / 2.0, 0.0, 1.0)
+			strength = 0.0 if travel < _starts_at(entry[0], false) else travel
 		else:
-			strength = clampf(motion.axis_value * along, 0.0, 1.0)
-			strength = 0.0 if strength < STICK_DEADZONE else inverse_lerp(STICK_DEADZONE, 1.0, strength)
-		if strength > 0.5:
+			travel = clampf(motion.axis_value * along, 0.0, 1.0)
+			var start: float = _starts_at(entry[0], true)
+			strength = 0.0 if travel < start else inverse_lerp(start, 1.0, travel)
+		if travel > 0.5:
 			_touched_pad(motion.device)
 		# Axes are numbered below zero to keep clear of buttons, and each direction of a stick
 		# apart from the other.

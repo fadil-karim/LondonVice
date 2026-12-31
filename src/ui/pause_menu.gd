@@ -110,7 +110,12 @@ func _start_capture(action: StringName, slot: StringName) -> void:
 	_capture_time = 0.0
 	var button: Button = _bind_buttons[[action, slot]]
 	button.text = "Press a key or mouse button" if slot == Inputs.DEVICE_KEYS else "Press a button or move a stick"
-	_note.text = "Changing: %s. Escape leaves it as it was." % Inputs.label_of(action)
+	# A controller has no key that means "never mind": any of its buttons may be the one
+	# wanted, so the way out there is to press nothing.
+	var way_out: String = "Escape leaves it as it was"
+	if Inputs.device == Inputs.DEVICE_PAD:
+		way_out = "Escape, or press nothing for six seconds, and it is left as it was"
+	_note.text = "Changing: %s. %s." % [Inputs.label_of(action), way_out]
 
 
 func _capture(event: InputEvent) -> void:
@@ -159,6 +164,8 @@ func _on_device_changed() -> void:
 		_show(PAGE_CONTROLS)
 	else:
 		_refresh_bindings()
+		if visible and _page == PAGE_MENU:
+			_note.text = _menu_note()
 
 
 # --- Pages -------------------------------------------------------------------------------
@@ -211,8 +218,17 @@ func _menu_page() -> Control:
 		benchmark_requested.emit())
 	_wide_button("Credits and licences", _show.bind(PAGE_CREDITS))
 	_wide_button("Quit to desktop", func() -> void: get_tree().quit())
-	_note.text = "Version %s.  Handling panel: %s while driving." % [str(ProjectSettings.get_setting("application/config/version", "")), Inputs.prompt(&"debug_panel")]
+	_note.text = _menu_note()
 	return resume
+
+
+## The line under the menu: which release this is and, with a controller in the player's
+## hands, which of its buttons choose and go back.
+func _menu_note() -> String:
+	var by_pad: String = ""
+	if Inputs.device == Inputs.DEVICE_PAD and Inputs.pad_known:
+		by_pad = "%s chooses, %s goes back.  " % [Inputs.menu_prompt(&"ui_accept"), Inputs.menu_prompt(&"ui_cancel")]
+	return "Version %s.  %sHandling panel: %s while driving." % [str(ProjectSettings.get_setting("application/config/version", "")), by_pad, Inputs.prompt(&"debug_panel")]
 
 
 func _controls_page() -> Control:

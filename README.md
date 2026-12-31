@@ -57,7 +57,8 @@ the game uses the names of whichever controller is in your hands.
 | Repair | T | D-pad up |
 | Get out (stop first) | F | Triangle / Y |
 | Pause, controls, settings | Escape | Options / Menu |
-| Handling panel | F1 | Create / View |
+| Handling panel | F1 | Create (Share on a DualShock 4) / View |
+| In the menus | arrow keys, Enter, Escape | D-pad or left stick, Cross / A to choose, Circle / B to go back |
 
 ### On foot
 
@@ -95,9 +96,10 @@ again, the paper board keeps its holes, and the far gong rings.
 ### Controllers
 
 A controller the system recognises works as soon as it is plugged in, by cable
-or without: PlayStation pads from the DualShock 3 to the DualSense and DualSense
-Edge, Xbox 360, Xbox One and Xbox Series pads, the Switch Pro controller and
-Joy-Cons, pads other makers build for those consoles, and the usual PC pads. The
+or without: PlayStation pads from the DualShock 3 through the DualShock 4 to the
+DualSense and DualSense Edge, Xbox 360, Xbox One and Xbox Series pads, the
+Switch Pro controller and Joy-Cons, pads other makers build for those consoles,
+and the usual PC pads. The
 buttons are named on screen as they are on the controller in your hands, by
 where they sit: the bottom button jumps on all of them, whatever letter is
 printed on it. About 590 controllers are known by their USB numbers, so a
@@ -105,6 +107,19 @@ PlayStation-style pad from another maker still reads Cross and Circle; one the
 table does not hold is told by its name, and failing that is named like an Xbox
 pad. With several plugged in, the one you touched last is the one in use. Pull
 out the one in use and the game pauses.
+
+The DualShock 4 and the DualSense need nothing installed on Windows, a Mac or
+Linux, by cable or by Bluetooth: the controller library inside the engine reads
+both itself. To pair one, hold its PS button and Share (Create on the DualSense)
+until the light flashes, then pick it in the system's Bluetooth list. The game
+is driven, walked and its menus worked with both in `tests/check_controls.tscn`.
+
+The menus are worked from the controller as well: the D-pad or the left stick
+moves, the bottom button chooses and the right one goes back, and a control is
+changed by choosing it and pressing what it should be. A trigger has to be
+pulled about a sixth of the way before it aims or fires, so a finger resting on
+it does neither; the accelerator and the brake answer from the first of their
+travel.
 
 *Controls* in the pause menu has three layouts for the controller. **Standard**
 is the table above. **Classic** sprints while the bottom button is held and
@@ -116,18 +131,24 @@ Something with buttons and axes that the system has no layout for (an old pad,
 a wheel, a flight stick) does nothing until it is set up, so a pedal at rest
 cannot hold the accelerator down. Pause, open *Controls*, press a button on it,
 then choose a control and press the button or move the stick for it. A trigger
-or pedal that rests at one end of its travel is read over the whole of it.
+or pedal that rests at one end of its travel is read over the whole of it. The
+menus themselves stay with the keyboard and mouse for such a device.
 
 Things to know:
 
 - **DualShock 3 on Windows.** Windows has no driver of its own for it. It needs
   one such as [DsHidMini](https://github.com/nefarius/DsHidMini), or the game
   started through Steam with PlayStation controller support switched on.
-- **Mac.** macOS itself supports the DualSense, the DualShock 4, Xbox One and
-  Series pads over Bluetooth and the Switch Pro controller. The controller
-  library has its own driver for the DualShock 3, switched on by default on a
-  Mac. A wired Xbox 360 pad depends on the system: it may need a driver, or not
-  work at all. None of that has been checked on a Mac.
+- **Mac.** The DualSense and the DualShock 4 are read by the controller
+  library's own drivers, with the system's own support for them behind that.
+  macOS itself supports Xbox One and Series pads over Bluetooth and the Switch
+  Pro controller. The library has its own driver for the DualShock 3, switched
+  on by default on a Mac. A wired Xbox 360 pad depends on the system: it may
+  need a driver, or not work at all. None of that has been checked on a Mac.
+- **Tools that stand in for a controller.** Nothing such as DS4Windows is
+  needed. One that shows the game an Xbox-style copy of the pad beside the real
+  one gives it two controllers pressing the same things, so every press would
+  arrive twice: close it, or switch on its option that hides the real one.
 - **Linux** reads the DualShock 3 through its own driver.
 - **The first two PlayStations' pads** need a USB adaptor. If the system has a
   layout for the adaptor, the pad works at once, with PlayStation names where
@@ -143,7 +164,8 @@ Things to know:
 
 None of this has been tried on a real controller: the machine the game is built
 on has none. `tests/check_controls.tscn` plays it with made-up controllers of
-each kind, described to the game as the system describes real ones.
+each kind, described to the game as the system describes real ones, and their
+buttons and sticks sent as the events real ones make.
 
 ### The handling panel
 

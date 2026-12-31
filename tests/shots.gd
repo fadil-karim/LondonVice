@@ -210,7 +210,8 @@ func _run() -> void:
 			await _shot("menu_controls")
 			# The controls page as it reads with each kind of controller in hand.
 			var pads: Array = [
-				["dualsense", "PS5 Controller", 0x054C, 0x0CE6, true],
+				["dualsense", "DualSense Wireless Controller", 0x054C, 0x0CE6, true],
+				["dualshock4", "PS4 Controller", 0x054C, 0x09CC, true],
 				["dualshock3", "PS3 Controller", 0x054C, 0x0268, true],
 				["xbox", "Xbox Series X Controller", 0x045E, 0x0B12, true],
 				["switch", "Nintendo Switch Pro Controller", 0x057E, 0x2009, true],
@@ -224,6 +225,12 @@ func _run() -> void:
 				_pad_button(i, JOY_BUTTON_MISC1, false)
 				await _wait(0.3)
 				await _shot("menu_controls_%s" % pads[i][0])
+			# The menu itself with a controller in hand: the line under it names the buttons.
+			_pad_button(0, JOY_BUTTON_MISC1, true)
+			_pad_button(0, JOY_BUTTON_MISC1, false)
+			menu.call(&"_show", "menu")
+			await _wait(0.3)
+			await _shot("menu_main_dualsense")
 			for i: int in pads.size():
 				Input.joy_connection_changed.emit(i, false)
 			menu.call(&"_show", "settings")

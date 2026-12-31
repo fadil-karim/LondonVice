@@ -54,7 +54,12 @@ being hurt and story missions still wait for later.
   controller list in SDL (zlib licence, credited in `CREDITS.md`): never edit it
   by hand. Buttons are bound by where they sit, never by the letter printed on
   them. The system can report a controller's serial number: never read, store,
-  log or show it.
+  log or show it. The menus go through the same layer. Godot's own `ui_accept`
+  and `ui_cancel` have keys and no controller button, so `MENU_INPUTS` gives
+  them the bottom button and the right one; without it a menu can be moved
+  through with a controller and never used. A control that is only down or up
+  needs a firmer pull of a trigger or push of a stick than one read by how far
+  it goes (`BY_HOW_FAR`), so a finger resting on a trigger does not fire.
 - Choosing a weapon (`src/ui/weapon_selector.gd`) is held, pointed and let go,
   as players expect, and drawn as our own thing: a compass card with a plate for
   each weapon, its picture cut from that weapon's own model. Another game's
@@ -147,15 +152,18 @@ to handling, physics or the map, run all of these (commands in `README.md`):
   Run it after changing the model, the wheel size, wheelbase, track,
   suspension travel or steering lock.
 - `tests/check_sound.tscn`: after any change to the sound.
-- `tests/check_controls.tscn`: the on-foot part played through real key, mouse
-  and controller presses. The suites above set what the body is asked to do
-  directly, so only this one finds a control that reaches nothing. It also
-  describes a controller of each family to the game as the system would, plugs
-  them in and pulls them out, chooses weapons with the selector, sets up a
-  controller the system does not recognise, tries each layout and reads
-  bindings saved by earlier releases. It keeps its bindings in a file of its
-  own, never the player's. Run it after any change to the input layer, the
-  player, the bindings, the selector or the controls page.
+- `tests/check_controls.tscn`: the game played through real key, mouse and
+  controller presses. The suites above set what the body is asked to do
+  directly, so only this one finds a control that reaches nothing. On foot with
+  keys and mouse first; then, with a DualShock 4 and again with a DualSense, the
+  car driven, the pause menu and the controls page worked and the on-foot part
+  walked. It also describes a controller of each family to the game as the
+  system would, plugs them in and pulls them out, chooses weapons with the
+  selector, sets up a controller the system does not recognise, tries each
+  layout and reads bindings saved by earlier releases. It keeps its bindings in
+  a file of its own, never the player's. Run it after any change to the input
+  layer, the player, the bindings, the selector, the pause menu or the controls
+  page.
 - `tests/shots.tscn`: screenshots from street level and above. Look at them, and
   compare the top-down atlas with OpenStreetMap. Plans `car` and `lamps` show
   the car and every lamp close up. On foot: `figure` (walk, jog and sprint a
@@ -203,3 +211,4 @@ owner-supplied records: never edit, reformat, trim or regenerate them.
 | v1.2 | 2026-12-30 | 2 | Out of the car and onto the range |
 | v1.3 | 2026-12-31 | 3 | Soho gets its real hills and rooftops |
 | v1.4 | 2026-12-31 | 4 | Any controller in hand, and a weapon compass |
+| v1.5 | 2026-12-31 | 5 | Menus you can work from the controller |

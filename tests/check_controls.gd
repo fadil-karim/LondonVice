@@ -50,6 +50,16 @@ const CONTROLLERS: Array = [
 	["PS2 Controller Adapter", 0x0E8F, 0x0003, true, Pads.PS3, "Cross", "Select", "Start", "L1", "L2"],
 	# The same numbers with no layout found for them are still not recognised.
 	["HORIPAD 4 FPS Plus", 0x0F0D, 0x0066, false, Pads.UNKNOWN, "Button 0", "Button 4", "Button 6", "Button 9", "Axis 4 +"],
+	# The DualSense and the DualShock 4 under each name a system gives them: the controller
+	# library's own driver, Apple's, Linux's, and the bare name with the numbers to go by.
+	["DualSense Wireless Controller", 0x054C, 0x0CE6, true, Pads.PS5, "Cross", "Create", "Options", "L1", "L2"],
+	["DualSense Wireless Controller", 0, 0, true, Pads.PS5, "Cross", "Create", "Options", "L1", "L2"],
+	["Sony Interactive Entertainment DualSense Wireless Controller", 0x054C, 0x0CE6, true, Pads.PS5, "Cross", "Create", "Options", "L1", "L2"],
+	["Wireless Controller", 0x054C, 0x0CE6, true, Pads.PS5, "Cross", "Create", "Options", "L1", "L2"],
+	["PS4 Controller", 0, 0, true, Pads.PS4, "Cross", "Share", "Options", "L1", "L2"],
+	["DUALSHOCK 4 Wireless Controller", 0, 0, true, Pads.PS4, "Cross", "Share", "Options", "L1", "L2"],
+	["Sony Interactive Entertainment Wireless Controller", 0x054C, 0x09CC, true, Pads.PS4, "Cross", "Share", "Options", "L1", "L2"],
+	["DUALSHOCK 4 USB Wireless Adaptor", 0x054C, 0x0BA0, true, Pads.PS4, "Cross", "Share", "Options", "L1", "L2"],
 ]
 
 ## What some of them are called on the controls page: name, maker's id, model's id, title.
@@ -67,7 +77,15 @@ const TITLES: Array = [
 	["8BitDo Pro 2", 0x2DC8, 0x6006, "8BitDo Pro 2"],
 	["", 0x1234, 0x5678, "Controller"],
 	["PS2 Controller Adapter", 0x0E8F, 0x0003, "PS2 Controller Adapter (PlayStation 3 layout)"],
+	["DualSense Wireless Controller", 0x054C, 0x0CE6, "DualSense (PlayStation 5)"],
+	["PS4 Controller", 0x054C, 0x09CC, "DualShock 4 (PlayStation 4)"],
+	["DUALSHOCK 4 Wireless Controller", 0, 0, "DualShock 4 (PlayStation 4)"],
 ]
+
+## The two controllers played from start to finish: what each is taken for, what it is
+## called, and the one button the two name differently.
+const DUALSENSE: Dictionary = {"what": "a DualSense", "family": Pads.PS5, "title": "DualSense (PlayStation 5)", "back": "Create"}
+const DUALSHOCK_4: Dictionary = {"what": "a DualShock 4", "family": Pads.PS4, "title": "DualShock 4 (PlayStation 4)", "back": "Share"}
 
 var main: Node = null
 var player: Node = null
@@ -98,7 +116,12 @@ func _ready() -> void:
 	menu = main.get(&"pause_menu")
 	_families()
 	await _keys_and_mouse()
-	await _controller()
+	# Each of the two is driven and then walked, one after the other on the same game.
+	await _driving(CONTROLLERS[2], DUALSHOCK_4)
+	await _controller(DUALSHOCK_4)
+	await _one_for_the_other(DUALSHOCK_4)
+	await _driving(CONTROLLERS[0], DUALSENSE)
+	await _controller(DUALSENSE)
 	await _choosing_a_weapon()
 	await _coming_and_going()
 	await _unrecognised()
@@ -302,18 +325,206 @@ func _keys_and_mouse() -> void:
 	_let_go(&"handbrake", KEYS)
 
 
-func _controller() -> void:
-	print("-- controller: a DualSense --")
-	_plug_in(0, CONTROLLERS[0])
+## A controller plugged in with the player in the car, and the car driven with it: every
+## control a driver has, then the menus.
+func _driving(row: Array, pad: Dictionary) -> void:
+	print("-- controller: %s, in the car --" % pad["what"])
+	_plug_in(0, row)
 	pad_id = 0
-	_check("it is taken for what it is before a button is touched", Inputs.pad_family == Pads.PS5 and Inputs.pad_title == "DualSense (PlayStation 5)", "%s, %s" % [Inputs.pad_family, Inputs.pad_title])
-	_check("and the game says it has arrived", said.has("DualSense (PlayStation 5) connected"), str(said.slice(-1)))
+	_check("it is taken for what it is before a button is touched", Inputs.pad_family == pad["family"] and Inputs.pad_title == pad["title"], "%s, %s" % [Inputs.pad_family, Inputs.pad_title])
+	_check("and the game says it has arrived", said.has("%s connected" % pad["title"]), str(said.slice(-1)))
+	var controls: RefCounted = car.get(&"controls")
+	_hold(&"horn", PAD)
+	await _wait(6)
+	_check("the horn sounds while the left stick is clicked", not _on_foot() and bool(controls.get(&"horn")))
+	_let_go(&"horn", PAD)
+	await _wait(6)
+	_check("and stops when it comes up", not bool(controls.get(&"horn")))
+	var driving: Array = [&"accelerate", &"brake", &"handbrake", &"horn", &"headlights", &"look_behind", &"recover", &"repair", &"swap_vehicle", &"pause", &"debug_panel"]
+	_check("the names on screen are its own", _prompts(driving) == ["R2", "L2", "Cross", "L3", "Circle", "R3", "D-pad down", "D-pad up", "Triangle", "Options", pad["back"]], str(_prompts(driving)))
+
+	# The triggers are read by how far they are pulled, from the first of their travel.
+	_hold(&"accelerate", PAD, 0.03)
+	await _wait(6)
+	_check("a trigger barely touched does nothing", is_zero_approx(float(controls.get(&"throttle"))), "accelerator %.2f" % float(controls.get(&"throttle")))
+	_hold(&"accelerate", PAD, 0.5)
+	await _wait(6)
+	var half: float = float(controls.get(&"throttle"))
+	_check("half the right trigger is about half the accelerator", half > 0.4 and half < 0.55, "accelerator %.2f" % half)
+	_hold(&"accelerate", PAD)
+	await _wait(300)
+	_check("all of it is all of it, and the car goes", is_equal_approx(float(controls.get(&"throttle")), 1.0) and car.linear_velocity.length() > 5.0, "%.1f m/s" % car.linear_velocity.length())
+	_hold(&"accelerate", PAD, 0.3)
+	var heading: float = _heading()
+	_hold(&"steer_right", PAD, 0.6)
+	await _wait(90)
+	var steer: float = float(controls.get(&"steer"))
+	var turned: float = wrapf(_heading() - heading, -PI, PI)
+	_check("the left stick part of the way right steers part of the way right", turned > 0.05 and steer > 0.3 and steer < 0.7 and not bool(controls.get(&"steer_is_digital")), "%.2f rad, steering %.2f" % [turned, steer])
+	heading = _heading()
+	_hold(&"steer_left", PAD)
+	await _wait(90)
+	steer = float(controls.get(&"steer"))
+	turned = wrapf(_heading() - heading, -PI, PI)
+	_check("and right over to the left, hard left", turned < -0.05 and is_equal_approx(steer, -1.0), "%.2f rad, steering %.2f" % [turned, steer])
+	_let_go(&"steer_left", PAD)
+	await _wait(60)
+
+	var camera: Camera3D = main.get(&"camera")
+	_hold(&"look_behind", PAD)
+	await _wait(60)
+	var in_front: float = (camera.global_position - car.global_position).dot(-car.global_transform.basis.z)
+	_check("the right stick clicked looks behind", in_front > 1.0, "camera %.1f m ahead of the car" % in_front)
+	_let_go(&"look_behind", PAD)
+	await _wait(90)
+	in_front = (camera.global_position - car.global_position).dot(-car.global_transform.basis.z)
+	_check("and let go, ahead again", in_front < -1.0, "camera %.1f m ahead of the car" % in_front)
+
+	_let_go(&"accelerate", PAD)
+	_hold(&"brake", PAD)
+	await _wait(6)
+	_check("the left trigger is the brake", is_equal_approx(float(controls.get(&"brake")), 1.0), "brake %.2f" % float(controls.get(&"brake")))
+	var stopped: bool = false
+	for i: int in 1200:
+		await get_tree().physics_frame
+		if car.linear_velocity.length() < 0.3:
+			stopped = true
+			break
+	_let_go(&"brake", PAD)
+	_check("and brings the car to a stop", stopped, "%.1f m/s" % car.linear_velocity.length())
+	_hold(&"handbrake", PAD)
+	await _wait(120)
+	_check("the bottom button is the handbrake", is_equal_approx(float(controls.get(&"handbrake")), 1.0) and car.linear_velocity.length() < 0.3, "handbrake %.2f, %.1f m/s" % [float(controls.get(&"handbrake")), car.linear_velocity.length()])
+	_let_go(&"handbrake", PAD)
+	await _wait(6)
+
+	var lights: bool = bool(car.get(&"headlights_on"))
+	await _tap(&"headlights", PAD)
+	_check("the right button switches the headlights", bool(car.get(&"headlights_on")) != lights)
+	await _tap(&"headlights", PAD)
+	_check("and switches them back", bool(car.get(&"headlights_on")) == lights)
+	await _tap(&"indicator_left", PAD)
+	_check("the D-pad indicates left", int(car.get(&"indicator")) == -1, str(car.get(&"indicator")))
+	await _tap(&"indicator_right", PAD)
+	_check("and right", int(car.get(&"indicator")) == 1, str(car.get(&"indicator")))
+	await _tap(&"indicator_right", PAD)
+	_check("and the same again cancels it", int(car.get(&"indicator")) == 0, str(car.get(&"indicator")))
+	var count: int = said.count("Repaired")
+	await _tap(&"repair", PAD)
+	_check("D-pad up repairs", said.count("Repaired") == count + 1)
+	count = said.count("Back on the road")
+	await _tap(&"recover", PAD)
+	await _wait(120)
+	_check("D-pad down puts the car back on the road", said.count("Back on the road") == count + 1 and car.linear_velocity.length() < 0.5, "%.1f m/s" % car.linear_velocity.length())
+
+	# The menus are worked with the same controller.
+	await _tap(&"pause", PAD)
+	await _wait(6)
+	_check("Options pauses", get_tree().paused and bool(menu.call(&"is_open")))
+	_check("the menu says which buttons work it", (menu.get(&"_note") as Label).text.contains("Cross chooses, Circle goes back"), (menu.get(&"_note") as Label).text)
+	await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	_check("the D-pad moves down the menu", _focused() == "Controls", _focused())
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(6)
+	_check("the bottom button chooses", _menu_title() == "Controls", _menu_title())
+	_check("the controls page names this controller", (menu.get(&"_pad_line") as Label).text.contains(str(pad["title"])), (menu.get(&"_pad_line") as Label).text)
+	# A control is changed from the controller alone: chosen with the bottom button, then pressed.
+	var bind: Button = (menu.get(&"_bind_buttons") as Dictionary)[[&"horn", Inputs.DEVICE_PAD]]
+	bind.grab_focus()
+	await _tap_button(JOY_BUTTON_A)
+	_check("the bottom button on a control asks for a press", menu.get(&"_capture_action") == &"horn", bind.text)
+	await _wait(50)
+	await _tap_button(JOY_BUTTON_RIGHT_SHOULDER)
+	_check("and the next button pressed is taken", Inputs.binding_of(&"horn", Inputs.DEVICE_PAD) == {"button": JOY_BUTTON_RIGHT_SHOULDER} and bind.text == "R1", bind.text)
+	_check("the page says what the control is now", (menu.get(&"_note") as Label).text.contains("Horn is now R1"), (menu.get(&"_note") as Label).text)
+	# The button that chooses can itself be given to a control, and letting it go afterwards
+	# does not ask for another press.
+	await _tap_button(JOY_BUTTON_A)
+	_check("with a controller, the page says to wait to leave it as it was", (menu.get(&"_note") as Label).text.contains("press nothing"), (menu.get(&"_note") as Label).text)
+	await _wait(50)
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(10)
+	_check("the bottom button itself can be given to a control", Inputs.binding_of(&"horn", Inputs.DEVICE_PAD) == {"button": JOY_BUTTON_A} and menu.get(&"_capture_action") == &"" and bind.text == "Cross", "%s, asking for %s" % [bind.text, menu.get(&"_capture_action")])
+	Inputs.rebind(&"horn", Inputs.DEVICE_PAD, {"button": JOY_BUTTON_LEFT_STICK})
+	Inputs.rebind(&"handbrake", Inputs.DEVICE_PAD, {"button": JOY_BUTTON_A})
+	_check("and both controls go back where they were", Inputs.binding_of(&"horn", Inputs.DEVICE_PAD) == {"button": JOY_BUTTON_LEFT_STICK} and Inputs.binding_of(&"handbrake", Inputs.DEVICE_PAD) == {"button": JOY_BUTTON_A})
+	# The layout is a drop-down list: opened, moved through and chosen from the controller.
+	var pick: OptionButton = menu.get(&"_layout_pick")
+	pick.grab_focus()
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(6)
+	_check("the bottom button opens the list of layouts", pick.get_popup().visible)
+	await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(6)
+	pick = menu.get(&"_layout_pick")
+	_check("and chooses the next one down", Inputs.layout == Inputs.LAYOUT_CLASSIC and not pick.get_popup().visible and _menu_title() == "Controls", "%s, %s" % [Inputs.layout, _menu_title()])
+	pick.grab_focus()
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(6)
+	var was_open: bool = pick.get_popup().visible
+	await _tap_button(JOY_BUTTON_B)
+	await _wait(6)
+	_check("the right button shuts the list and stays on the page", was_open and not pick.get_popup().visible and _menu_title() == "Controls" and Inputs.layout == Inputs.LAYOUT_CLASSIC, "open %s, %s, %s" % [was_open, _menu_title(), Inputs.layout])
+	Inputs.use_layout(Inputs.LAYOUT_STANDARD)
+	await _wait(4)
+	await _tap_button(JOY_BUTTON_B)
+	await _wait(6)
+	_check("the right button goes back", _menu_title() == "Paused" and bool(menu.call(&"is_open")), _menu_title())
+	_hold(&"walk_back", PAD)
+	await _wait(4)
+	_let_go(&"walk_back", PAD)
+	await _wait(4)
+	_check("the left stick moves down the menu too", _focused() == "Controls", _focused())
+	await _tap_button(JOY_BUTTON_B)
+	await _wait(6)
+	_check("and again carries on", not get_tree().paused and not bool(menu.call(&"is_open")))
+	_check("leaving the menu did not switch the headlights", bool(car.get(&"headlights_on")) == lights)
+	var panel: CanvasLayer = main.get(&"debug_panel")
+	await _tap(&"debug_panel", PAD)
+	_check("%s opens the handling panel" % pad["back"], panel.visible)
+	await _tap(&"debug_panel", PAD)
+	_check("and closes it", not panel.visible)
+	await _wait(30)
+	_check("the car is left standing", car.linear_velocity.length() < 0.3, "%.1f m/s" % car.linear_velocity.length())
+
+
+## On foot with the controller that `_driving` plugged in: everything a person on foot can do.
+func _controller(pad: Dictionary) -> void:
+	print("-- controller: %s, on foot --" % pad["what"])
 	await _tap(&"swap_vehicle", PAD)
 	await _wait(20)
 	_check("getting out", _on_foot(), "car at %.2f m/s" % car.linear_velocity.length())
-	_check("the names on screen are its own", _prompts([&"jump", &"sprint", &"weapon_select", &"aim", &"fire", &"reload", &"swap_vehicle", &"pause", &"debug_panel"]) == ["Cross", "L3", "L1", "L2", "R2", "Circle", "Triangle", "Options", "Create"], str(_prompts([&"jump", &"sprint", &"weapon_select", &"aim", &"fire", &"reload", &"swap_vehicle", &"pause", &"debug_panel"])))
+	_check("the names on screen are its own", _prompts([&"jump", &"sprint", &"weapon_select", &"aim", &"fire", &"reload", &"swap_vehicle", &"pause", &"debug_panel"]) == ["Cross", "L3", "L1", "L2", "R2", "Circle", "Triangle", "Options", pad["back"]], str(_prompts([&"jump", &"sprint", &"weapon_select", &"aim", &"fire", &"reload", &"swap_vehicle", &"pause", &"debug_panel"])))
 	var hints: Array[String] = _hints()
 	_check("and so is the list of controls", hints.has("click L3") and hints.has("hold L1") and hints.has("tap L1") and hints.has("Cross"), str(hints))
+
+	# The right stick turns the view, each way and back again.
+	var yaw: float = walker.look_yaw
+	var pitch: float = walker.look_pitch
+	_hold(&"look_right", PAD)
+	await _wait(30)
+	_let_go(&"look_right", PAD)
+	await _wait(6)
+	var turned: float = wrapf(walker.look_yaw - yaw, -PI, PI)
+	_check("the right stick turns the view right", turned > 0.2, "%.2f rad" % turned)
+	_hold(&"look_left", PAD)
+	await _wait(30)
+	_let_go(&"look_left", PAD)
+	await _wait(6)
+	_check("and left by as much", absf(wrapf(walker.look_yaw - yaw, -PI, PI)) < turned * 0.25, "%.2f rad from where it began" % wrapf(walker.look_yaw - yaw, -PI, PI))
+	_hold(&"look_up", PAD)
+	await _wait(30)
+	_let_go(&"look_up", PAD)
+	await _wait(6)
+	var raised: float = walker.look_pitch - pitch
+	_check("up looks up", raised > 0.1, "%.2f rad" % raised)
+	_hold(&"look_down", PAD)
+	await _wait(30)
+	_let_go(&"look_down", PAD)
+	await _wait(6)
+	_check("and down, down", absf(walker.look_pitch - pitch) < raised * 0.25, "%.2f rad from where it began" % (walker.look_pitch - pitch))
+
 	_hold(&"walk_forward", PAD)
 	await _wait(300)
 	_check("stick forwards is a jog", absf(walker.speed - _pace("jog_speed")) < 0.2, "%.2f m/s" % walker.speed)
@@ -368,10 +579,19 @@ func _controller() -> void:
 	await _wait(150)
 	_check("previous weapon goes back", _weapon() == first, _weapon())
 	var weapon: RefCounted = arsenal.get(&"current")
+	var before: int = int(weapon.call(&"ready_rounds"))
+	# A finger resting on a trigger is not a pull of it.
+	_hold(&"aim", PAD, 0.1)
+	_hold(&"fire", PAD, 0.1)
+	await _wait(30)
+	_check("fingers resting on the triggers neither aim nor fire", not _asked("aim") and not _asked("fire") and int(weapon.call(&"ready_rounds")) == before and float(arsenal.get(&"raised")) < 0.05, "raised %.2f, %d round(s) gone" % [float(arsenal.get(&"raised")), before - int(weapon.call(&"ready_rounds"))])
+	_let_go(&"fire", PAD)
+	_hold(&"aim", PAD, 0.3)
+	await _wait(6)
+	_check("pulled a third of the way, the left one aims", _asked("aim"))
 	_hold(&"aim", PAD)
 	await _wait(90)
 	_check("aim brings it up", float(arsenal.get(&"raised")) > 0.95, "raised %.2f" % float(arsenal.get(&"raised")))
-	var before: int = int(weapon.call(&"ready_rounds"))
 	_hold(&"fire", PAD)
 	await _wait(30)
 	_let_go(&"fire", PAD)
@@ -384,6 +604,17 @@ func _controller() -> void:
 	_check("reload starts", bool(weapon.get(&"reloading")))
 	await _wait(480)
 	_check("and finishes full", int(weapon.call(&"ready_rounds")) == int(weapon.call(&"capacity")), "%d of %d" % [int(weapon.call(&"ready_rounds")), int(weapon.call(&"capacity"))])
+
+
+## The controller in use is pulled out with the player back in the car, ready for the next.
+func _one_for_the_other(pad: Dictionary) -> void:
+	player.call(&"get_in", true)
+	await _wait(30)
+	_unplug(0)
+	await _wait(6)
+	_check("pulled out in the car, the game stops and says so", get_tree().paused and bool(menu.call(&"is_open")) and said.has("%s disconnected" % pad["title"]), str(said.slice(-1)))
+	menu.call(&"close")
+	await _wait(30)
 
 
 ## The weapons button on the controller: a tap, a hold, and the card it brings up.
@@ -499,6 +730,7 @@ func _coming_and_going() -> void:
 	_let_go(&"walk_forward", PAD)
 	_check("the Nintendo pad's stick walks", walker.speed > 1.0, "%.2f m/s" % walker.speed)
 	_check("and the names are the Nintendo pad's", _prompts([&"jump", &"reload", &"weapon_select", &"aim", &"fire", &"pause", &"debug_panel"]) == ["B", "A", "L", "ZL", "ZR", "Plus", "Minus"], str(_prompts([&"jump", &"reload", &"weapon_select", &"aim", &"fire", &"pause", &"debug_panel"])))
+	_check("in the menus its bottom button chooses, whatever letter is on it", Inputs.menu_prompt(&"ui_accept") == "B" and Inputs.menu_prompt(&"ui_cancel") == "A", "%s, %s" % [Inputs.menu_prompt(&"ui_accept"), Inputs.menu_prompt(&"ui_cancel")])
 	await _wait(120)
 	pad_id = 0
 	await _tap(&"reload", PAD)
@@ -559,6 +791,23 @@ func _unrecognised() -> void:
 	_press(7, 9, false)
 	await _wait(4)
 	menu.call(&"open")
+	await _wait(6)
+	# In the menus it is as inert as in the game: nothing of its is taken for a choice.
+	_press(7, JOY_BUTTON_A, true)
+	_press(7, JOY_BUTTON_DPAD_DOWN, true)
+	_push(7, JOY_AXIS_LEFT_Y, 1.0)
+	await _wait(4)
+	_press(7, JOY_BUTTON_A, false)
+	_press(7, JOY_BUTTON_DPAD_DOWN, false)
+	_push(7, JOY_AXIS_LEFT_Y, 0.7)
+	await _wait(6)
+	_check("its buttons and axes choose nothing in the menus", bool(menu.call(&"is_open")) and _menu_title() == "Paused" and _focused() == "Carry on", "%s, on %s" % [_menu_title(), _focused()])
+	await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	_check("while the recognised one still works them", _focused() == "Controls", _focused())
+	# Back in the hands, so the page that opens is the one for setting it up.
+	_press(7, 9, true)
+	_press(7, 9, false)
+	await _wait(4)
 	menu.call(&"_show", "controls")
 	await _wait(6)
 	menu.call(&"_start_capture", &"fire", Inputs.DEVICE_RAW)
@@ -740,6 +989,14 @@ func _press(pad: int, button: int, down: bool) -> void:
 	Input.parse_input_event(event)
 
 
+## One button of the controller in hand, pressed and let go.
+func _tap_button(button: int) -> void:
+	_press(pad_id, button, true)
+	await _wait(4)
+	_press(pad_id, button, false)
+	await _wait(4)
+
+
 ## An axis of one controller moving to `value`.
 func _push(pad: int, axis: int, value: float) -> void:
 	var event: InputEventJoypadMotion = InputEventJoypadMotion.new()
@@ -830,6 +1087,23 @@ func _hints() -> Array[String]:
 		if label is Label and not label.is_queued_for_deletion():
 			out.append((label as Label).text)
 	return out
+
+
+## The way the car points, in radians clockwise from north.
+func _heading() -> float:
+	var ahead: Vector3 = -car.global_transform.basis.z
+	return atan2(ahead.x, -ahead.z)
+
+
+## The title of the page the pause menu is showing.
+func _menu_title() -> String:
+	return (menu.get(&"_title") as Label).text
+
+
+## What is written on the button the menus have picked out.
+func _focused() -> String:
+	var owner_of: Control = get_viewport().gui_get_focus_owner()
+	return (owner_of as Button).text if owner_of is Button else str(owner_of)
 
 
 func _pace(name_of: String) -> float:

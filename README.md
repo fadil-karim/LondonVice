@@ -1,9 +1,17 @@
 # LondonVice
 
-A prototype of an original crime game on real London streets. This slice is about
-one square kilometre of Soho that can be driven and walked, and later ridden and
-flown. It exists to prove that the real map and the handling are fun before a
-full game is built on them. "LondonVice" is a working title and will change before anything ships.
+A prototype of an original crime game on real London streets. This slice is
+central London, about seventy square kilometres of it, that can be driven and
+walked, and later ridden and flown. It exists to prove that the real map and the
+handling are fun before a full game is built on them. "LondonVice" is a working
+title and will change before anything ships.
+
+The map runs from Kilburn, Notting Hill Gate and Earl's Court in the west to
+Bethnal Green, Whitechapel and Bermondsey in the east, and from Swiss Cottage,
+Camden Town and Islington in the north to Chelsea, Vauxhall, the Oval and
+Camberwell Road in the south: 9.7 km by 7.2 km, with Hyde Park, Kensington
+Gardens, Regent's Park and Primrose Hill whole inside it and the Thames and
+every road bridge from Battersea to the Tower.
 
 The plan and the decisions behind it are in [GAME_BRIEF.md](GAME_BRIEF.md).
 
@@ -11,7 +19,7 @@ The plan and the decisions behind it are in [GAME_BRIEF.md](GAME_BRIEF.md).
 
 | Step | What | State |
 | --- | --- | --- |
-| 1 | The Soho map: streets and outlines from OpenStreetMap, the lie of the land and building heights from the Environment Agency's LiDAR survey | done |
+| 1 | The map: streets and outlines from OpenStreetMap, the lie of the land and building heights from the Environment Agency's LiDAR survey. First a square kilometre of Soho, now central London, loaded round the player as they go | done |
 | 2 | The car, a Calder Warden modelled in Blender | **done, waiting to be driven** |
 | | On foot: walking, running, and three test weapons at a firing range | **done, waiting to be tried** (asked for early) |
 | 3 | The motorbike | not started |
@@ -60,12 +68,30 @@ the game uses the names of whichever controller is in your hands.
 | Handling panel | F1 | Create (Share on a DualShock 4) / View |
 | In the menus | arrow keys, Enter, Escape | D-pad or left stick, Cross / A to choose, Circle / B to go back |
 
+### Getting about
+
+The game starts at Oxford Circus, and the far corners of the map are ten
+minutes' drive away or more. *Go to a place* in the pause menu puts you down in the car at
+any of 39 named places: the Soho ones, junctions such as Marble Arch, Hyde Park
+Corner, King's Cross and the Elephant and Castle, Hyde Park and Regent's Park,
+and every road bridge over the river. The corner map shows
+north at the top and names the street you are in.
+
+Every road out of the map is taped off, most of the wide ones with a patrol car
+in front of the tape, and the streets can be seen carrying on beyond. The tape
+is where you stop. Where roads meet right on the edge of the map the junction is left
+outside, and the streets into it are taped a little way back. A footpath or a
+stretch of open ground that leads out has no tape: a wall you cannot see stops
+you a little further on. Drive or walk into deep water and you are put back on
+dry land.
+
 ### On foot
 
 Press **F** (Triangle / Y) to get out of the car, and again beside it to get
-back in. Stand on the firing line to try the weapons: in Soho it is about forty
-metres from the start, ahead and to the right in the mouth of Argyll Street; on
-the proving ground it is twenty metres to the right of where the car starts.
+back in. Stand on the firing line to try the weapons: in London it is about
+forty metres from the start, ahead and to the right in the mouth of Argyll
+Street; on the proving ground it is twenty metres to the right of where the car
+starts.
 
 | | Keyboard and mouse | Controller |
 | --- | --- | --- |
@@ -205,22 +231,34 @@ folder, with `godot` being the Godot 4.8 program:
 godot --headless --path . --fixed-fps 120 res://tests/run_tests.tscn      # car, walking, weapons and the posed body against their targets
 godot --headless --path . --fixed-fps 120 res://tests/run_tests.tscn -- figure   # one suite: car, foot, weapons or figure
 godot --headless --path . --fixed-fps 120 res://tests/drive_route.tscn    # Oxford Circus to Cambridge Circus
-godot --headless --path . --fixed-fps 120 res://tests/drive_route.tscn -- via=golden_square,soho_square,old_compton_street label=backstreets
-godot --headless --path . --fixed-fps 120 res://tests/probe_world.tscn    # what stands in Soho: parked vehicles, the cordon, the range
+godot --headless --path . --fixed-fps 120 res://tests/drive_route.tscn -- route=west   # one of the seven drives in tests/routes.json
+godot --headless --path . --fixed-fps 120 res://tests/probe_world.tscn    # what stands in London: parked vehicles, the cordon, the range, every named place
 godot --headless --path . res://tests/check_sound.tscn                    # levels and loop joins of every sound
 godot --headless --path . res://tests/check_model.tscn                    # the car model against the physics
-godot --headless --path . --fixed-fps 120 res://tests/check_controls.tscn # on foot, played through real key, mouse and controller presses
+godot --headless --path . --fixed-fps 120 res://tests/check_controls.tscn # played through real key, mouse and controller presses
 godot --path . res://tests/shots.tscn -- plan=soho --windowed             # screenshots into out/shots/
 ```
 
 Run all of them after any change to handling or the map. Targets live in
 `tests/handling_targets.json`. In a fresh copy, run `godot --headless --path . --import`
-once first so the models are brought into the project. Other screenshot plans
-are `car` and `lamps` (add `--track` for the proving ground), `places`, `cordon`,
-`wet`, `panel` and `menu`, and on foot `figure`, `moves`, `settle`, `weapons`
-(add `weapon=pistol`, `rifle` or `shotgun` for one), `range` and `foot`.
-To start the game itself on foot or on the proving ground, add `-- --on-foot`
-or `-- --track`.
+once first so the models are brought into the project.
+
+The seven drives are `main` and `backstreets` through Soho and five across the
+rest of the map, 31 km between them: `west` (Marble Arch, Hyde Park, the King's
+Road, Chelsea Bridge), `south` (over Westminster Bridge to the Elephant and
+Castle), `north` (over Blackfriars Bridge to King's Cross), `embankment`
+(Parliament Square to Tower Bridge) and `parks` (Regent's Park to Aldwych). The
+world probe goes to every tile at the edge of the map and to every named place,
+and takes about a minute.
+
+Other screenshot plans are `car` and `lamps` (add `--track` for the proving
+ground), `places` (add `only=tower_bridge,kings_cross` for some of them, and
+`plan_view` for a picture from straight overhead with north at the top), `far`,
+`cordon` (add `at=x,z;x,z` for the closures nearest those spots), `wet`, `panel`
+and `menu`, and on foot `figure`, `moves`, `settle`,
+`weapons` (add `weapon=pistol`, `rifle` or `shotgun` for one), `range` and
+`foot`. To start the game itself on foot or on the proving ground, add
+`-- --on-foot` or `-- --track`.
 
 ### The car model
 
@@ -271,10 +309,10 @@ godot --headless --path . --export-release "Linux"   builds/linux/LondonVice.x86
 | --- | --- |
 | `src/` | The game: `core` (start-up, input, settings), `vehicles`, `foot`, `weapons`, `world`, `camera`, `ui`, `audio`, `dev` (autopilot and frame-rate test) |
 | `handling/` | One file of numbers per vehicle, one for going on foot and one per weapon |
-| `map_data/` | The map: downloads in `raw/`, what the game loads in `built/`. Third-party data, kept apart from the code. See [map_data/README.md](map_data/README.md) |
+| `map_data/` | The map: where it came from in `raw/`, what the game loads in `built/` (about 125 MB). Third-party data, kept apart from the code. See [map_data/README.md](map_data/README.md) |
 | `assets/` | The models (vehicles, the body, weapons), each made by a script in `tools/blender/` |
 | `tools/` | The scripts that build the map (`map/`) and the models (`blender/`) |
-| `tests/` | Handling, walking, weapon, route and world checks, and the screenshot plans |
+| `tests/` | Handling, walking, weapon, route, world and control checks, and the screenshot plans |
 | `prompt text/` | The request and reply behind the version in service |
 
 ## Credits and licences

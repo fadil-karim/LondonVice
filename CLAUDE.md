@@ -1,9 +1,9 @@
 # LondonVice: notes for whoever works on this next
 
-An original PC game prototype: about one square kilometre of real Soho that can
-be driven, walked, ridden and flown, for Mac, Windows and Linux. The owner's decisions
-are in `GAME_BRIEF.md`; read it before changing how anything looks or feels.
-`README.md` says how to run, test and build.
+An original PC game prototype: central London, about seventy square kilometres
+of the real city, that can be driven, walked, ridden and flown, for Mac, Windows
+and Linux. The owner's decisions are in `GAME_BRIEF.md`; read it before changing
+how anything looks or feels. `README.md` says how to run, test and build.
 
 ## Rules that do not change
 
@@ -31,7 +31,9 @@ the next vehicle until they say the last one feels right.
 Going about on foot and three test weapons came in ahead of the motorbike, at
 the owner's request, while the car waits for its verdict. That is walking,
 running, getting in and out, and shooting at targets. Anyone to fight, cover,
-being hurt and story missions still wait for later.
+being hurt and story missions still wait for later. The map grew the same way,
+from a square kilometre of Soho to central London, before the car had its
+verdict.
 
 ## How it is built
 
@@ -69,6 +71,18 @@ being hurt and story missions still wait for later.
   is counted in ticks, and anything drawn divides its delta by the time scale.
 - Handling numbers live in one JSON file per vehicle under `handling/`, described
   by a schema (`src/vehicles/car_schema.gd`) that also feeds the in-game panel.
+- The map is far too big to have in the world at once. `src/world/tiles.gd` keeps
+  the part round the player there: the nine tiles nearest whole and solid, the
+  ones beyond as plain ground and buildings to look at. A tile is read and its
+  meshes built on worker threads; what is solid is put into the physics on the
+  main thread, a little each frame. If the player ever gets ahead of that,
+  everything stops while it catches up: the route test counts how often, and
+  the answer should be never. Parked vehicles and the cordon come and go with
+  their tile (`tile_solid`, `tile_dropped`). Before anything is put down far
+  from where the player was, call `world.settle_at(position)`, which comes back
+  when the ground there is solid; anything that must keep its ground after the
+  player has left it, as the car they got out of must, is handed to
+  `world.keep`.
 - All sound is generated in code (`src/audio/sound_bank.gd`). No recordings.
 - Vehicle models are our own designs, and each is built by a script, not by
   hand: `tools/blender/warden.py` makes the player's car (Blender 5.2, which
@@ -110,25 +124,63 @@ and bullets read for the mark they leave.
 ### Map data
 
 `map_data/` is third-party data under its own licences and stays apart from the
-code: downloads in `raw/`, what the game loads in `built/`. `tools/map/build_map.sh`
-rebuilds it; `map_data/README.md` has the detail. The ground and the building
-heights come from the Environment Agency's 1 m LiDAR survey (the 2022
-composite, tiles TQ28SE and TQ38SW). The cut-to-size service refuses every
-request, so `tools/map/fetch.py` takes the whole tiles from the survey download
-page into `map_data/cache/`, and only the two small files cut from them are
-committed. Three things about it to keep in mind:
+code: where it came from in `raw/sources.json`, what the game loads in `built/`.
+`tools/map/build_map.sh` fetches what is missing and rebuilds it;
+`map_data/README.md` has the detail. The map is a rectangle of central London,
+9.7 km by 7.2 km, in tiles of 512 m named by their south-west corner on the
+National Grid (`common.LONDON` in `tools/map/common.py` says which): 266 that
+can be played in and a ring of 148 more that are only scenery. The streets come
+from the Greater London extract of OpenStreetMap; the ground and every height
+come from the Environment Agency's 1 m LiDAR survey (the 2022 composite, twelve
+5 km squares). Neither download is committed: together they are 1.8 GB.
+`tools/map/fetch.py` takes them into `map_data/cache/` and records each in
+`sources.json` with its checksum. The survey's cut-to-size service refuses every
+request, so whole squares are taken from its download page. Things to keep in
+mind:
 
+- The build runs in stages, each kept in the cache (`tools/map/build.py --from
+  STAGE`), and takes a quarter of an hour from nothing on four cores. Try a
+  change on a few tiles first (`--area`, `--out`). After a whole build, read
+  its last lines: every tile's edges are compared with its neighbours', and
+  they have to say that none has a crack.
+- `map_data/built/` is 125 MB in 417 files and goes into every build of the
+  game. Do not commit a rebuilt map for a change that did not need one.
+- The street data is moved onto the survey before anything is built, by up to
+  1.3 m and by a different amount in each part of the map (`tools/map/align.py`).
 - The survey's ground is only believed on open ground that joins a street.
-  Under buildings it is a guess, with pits 13 m deep, and is filled in from the
-  streets round about (`tools/map/lidar.py`).
-- The ground is exactly two flat triangles per 8 m cell. The ground mesh, the
-  road paint and every height in the data files are cut from the same
-  triangles; anything new laid on the ground has to be too, or it sinks or
-  floats by centimetres.
-- Soho is not flat: about 27 m above sea level along Oxford Street, 21 m at
-  Piccadilly Circus. Centre Point comes out at 113.5 m to its main roof (the
-  published 117 m is to the very top). Things placed in the world find the
-  ground under them; never assume y = 0.
+  Under buildings it is a guess, with pits tens of metres deep, and is filled
+  in from the streets round about (`tools/map/lidar.py`). Water, railways,
+  bridges and the open cuttings of underpasses are filled in the same way.
+- The ground is exactly two flat triangles per 8 m cell, on one grid for the
+  whole map, which is why tiles meet without a seam. The ground mesh, the road
+  paint and every height in the data files are cut from the same triangles;
+  anything new laid on the ground has to be too, or it sinks or floats by
+  centimetres.
+- A road bridge is a deck: a second ground over the first, with heights of its
+  own (`tools/map/decks.py`). A spot on the map can have two grounds, so the
+  height of a road is asked of the road (`roads.bin` carries it) and not of the
+  terrain under it.
+- Tunnels and underpasses are not built: a road below the ground is dropped and
+  its cutting filled level. Rail bridges and footbridges are not built either.
+- London is not flat: about 27 m above sea level along Oxford Street, 21 m at
+  Piccadilly Circus, 67 m on Primrose Hill, and the river stands at 1 m. Centre
+  Point comes out at 113.5 m to its main roof (the published 117 m is to the
+  very top). Things placed in the world find the ground under them; never
+  assume y = 0.
+- Where the roads out are closed is settled by the build and not by the game
+  (`make_exits` in `tools/map/places.py`). A street has left the map when it is
+  6 m past the edge; one that only dips over the edge stays open. A junction
+  right on the edge is given up to the outside and the streets into it are
+  taped a little way back. A tape stops short of a street that is still open,
+  and two that would cross meet at a corner instead. The game puts what is
+  solid right behind each tape, and a wall nobody sees round the whole map,
+  behind every closure (`wall_out_m` in `map.json`). Footpaths and open ground
+  are not taped: that wall is what stops whoever follows them out. After a
+  whole build, the `cordon:` line of its log has to say that no street is out
+  with no tape and that no two tapes cross.
+- Which part of London the map covers is our own rectangle. The owner asked for
+  roughly the area another game covered; that game's map is never looked up,
+  traced or fetched, for the boundary or for anything inside it.
 
 ## Checking work
 
@@ -140,13 +192,20 @@ to handling, physics or the map, run all of these (commands in `README.md`):
   feet that do not slide, hands that stay on the weapon). Once the motorbike
   and helicopter exist they are tested in the same run, so tuning one cannot
   quietly break another.
-- `tests/drive_route.tscn`, main roads and back streets: Oxford Circus to
-  Cambridge Circus with no fall-through, no snag and no knock.
-- `tests/probe_world.tscn`: what stands in Soho, each thing measured against the
-  ground found under it, so it holds on flat ground and on real ground alike.
+- `tests/drive_route.tscn`, once for each of the seven drives named in
+  `tests/routes.json` (`-- route=west`): the two from Oxford Circus to Cambridge
+  Circus, by the main roads and by the back streets, and five across the rest of
+  the map, over four of the bridges and through both parks. No fall-through, no
+  snag, no knock, and the map never has to catch up with the car. Three can run
+  at once; together they take about five minutes.
+- `tests/probe_world.tscn`: what stands in London, each thing measured against
+  the ground found under it, so it holds on flat ground and on real ground
+  alike. It goes to every tile on the edge of the map and to every named place.
   Parked vehicles asleep on their wheels, patrol cars on theirs and no two in one
-  place, every road out taped off with its posts on the ground, the range's
-  targets standing in Argyll Street. It ends `WORLD OK` or says what is wrong.
+  place, every road out taped off with its posts on the ground, every named
+  place on the street it is said to be in, the range's targets standing in
+  Argyll Street. It takes about a minute and ends `WORLD OK` or says what is
+  wrong.
 - `tests/check_model.tscn`: the car model against the handling file. Wheels
   where the physics has them, lamps on both sides, arches that clear the tyres.
   Run it after changing the model, the wheel size, wheelbase, track,
@@ -160,13 +219,17 @@ to handling, physics or the map, run all of these (commands in `README.md`):
   walked. It also describes a controller of each family to the game as the
   system would, plugs them in and pulls them out, chooses weapons with the
   selector, sets up a controller the system does not recognise, tries each
-  layout and reads bindings saved by earlier releases. It keeps its bindings in
-  a file of its own, never the player's. Run it after any change to the input
-  layer, the player, the bindings, the selector, the pause menu or the controls
-  page.
+  layout and reads bindings saved by earlier releases. Last, it starts the game
+  again in London, goes to Tower Bridge by the pause menu's page of places with
+  a controller, and is pulled out of the river there, in the car and on foot.
+  It keeps its bindings in a file of its own, never the player's. Run it after
+  any change to the input layer, the player, the bindings, the selector, the
+  pause menu, the controls page, or how the map is loaded.
 - `tests/shots.tscn`: screenshots from street level and above. Look at them, and
-  compare the top-down atlas with OpenStreetMap. Plans `car` and `lamps` show
-  the car and every lamp close up. On foot: `figure` (walk, jog and sprint a
+  compare the top-down atlas with OpenStreetMap. Plan `places` goes to every
+  named place (`only=` for some of them; `plan_view` adds a picture from
+  straight overhead, north up, to lay beside a plan drawn from the street data)
+  and `far` looks across the map from high up. Plans `car` and `lamps` show the car and every lamp close up. On foot: `figure` (walk, jog and sprint a
   stride at a time), `moves`, `settle` (stopping and turning), `weapons` (each
   one carried, aimed, fired and reloaded from every side), `range` and `foot`.
   A pose can measure right and still look wrong, so look. Plan `selector` is
@@ -212,3 +275,4 @@ owner-supplied records: never edit, reformat, trim or regenerate them.
 | v1.3 | 2026-12-31 | 3 | Soho gets its real hills and rooftops |
 | v1.4 | 2026-12-31 | 4 | Any controller in hand, and a weapon compass |
 | v1.5 | 2026-12-31 | 5 | Menus you can work from the controller |
+| v1.6 | 2027-01-02 | 6 | Out of Soho and across central London |

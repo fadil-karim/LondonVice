@@ -1,0 +1,48 @@
+**Central London is in. v1.6 is on `main`, and the three builds and five pictures are attached.**
+
+The map has gone from one square kilometre of Soho to about 70: 9.7 km across and 7.2 km top to bottom.
+
+**What it covers**
+
+- West to east: Kilburn, Notting Hill Gate and Earl's Court across to Bethnal Green, Whitechapel and Bermondsey.
+- North to south: Swiss Cottage, Camden Town and Islington down to Chelsea, Vauxhall, the Oval and Camberwell.
+- Hyde Park, Kensington Gardens, Regent's Park and Primrose Hill, all whole.
+- The Thames, with every road bridge from Battersea Bridge to Tower Bridge.
+
+It's my own rectangle round that rough district plus the two parks. I didn't look The Getaway's map up or trace it, so the edges won't match theirs exactly.
+
+**What's new when you play**
+
+- The city loads round you as you drive, with no loading screens. You still start at Oxford Circus.
+- Pause, then *Go to a place*: 39 spots to be put down at in the car, from Tower Bridge and King's Cross to Marble Arch and the Elephant and Castle.
+- Real heights everywhere: the river at 1 m, Oxford Street at 27 m, the top of Primrose Hill at 67 m.
+- Every road out, 387 of them, is taped off by police, 271 with a patrol car in front.
+- Go into the river and you're put back on dry land.
+
+**What's checked**
+
+- Seven test drives, 31 km in all, over Westminster and Blackfriars bridges, through Hyde Park and round Regent's Park: no falling through the road, no snagging, and the map was always loaded ahead of the car.
+- 177 handling targets and 304 control checks pass.
+- All 387 roads out have their tape, and a car driven into 24 of them at 60 mph never got through it.
+- 26,052 parked vehicles sit still on their wheels, and no join between map tiles has a crack.
+- The world and control checks also pass on the game packed inside each of the three builds, and the Linux build runs here.
+- I laid overhead pictures of ten places beside plans drawn from the street data, and the layouts match.
+
+**What isn't**
+
+- Frame rate, and any stutter as new streets load. This machine has no graphics card, so only your laptops can say, and it matters more now. Please run *Measure the frame rate* from the pause menu on both and paste the result back (it now has a line about map loading), then drive fast across town for a few minutes and tell me if it hitches.
+- How it feels, a real controller, and the Mac and Windows programs themselves, which were built here but have never run on a real machine.
+
+**Still rough**
+
+- Tunnels and underpasses aren't built, so the ramp down to one (Hyde Park Corner, for one) ends in a dip. Rail bridges and footbridges aren't built, and railways are flat gravel.
+- Nobody can swim, and canals and lakes are crude, with some low crossings built as solid banks.
+- A few short streets beside big retaining walls lean steeply. Savoy Street and St Katharine's Way are the worst.
+- On foot, or in the car over open ground, you can get round the end of some tapes. A wall you can't see stops you a little further on. Patrol cars are still simple shapes.
+
+**Two things to know**
+
+- Everything is bigger: the builds are 156 to 185 MB each, up from 38 to 67, and the repository grew by about 125 MB.
+- Your first picture of the area was a Google Maps screenshot. I used it only to see which district you meant, since Google's maps are never a source for the game. I've left it out of the public prompt archive because it's Google's map and it shows a bit of your desktop. Say if you want it in.
+
+**Still waiting on you:** whether the car feels right. I haven't taken "works great so far" as that verdict, so the motorbike hasn't started.

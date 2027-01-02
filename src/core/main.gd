@@ -3,7 +3,7 @@ extends Node3D
 ## and the screen.
 ##
 ## Extra arguments after `--` on the command line:
-##   --track        start on the flat proving ground instead of Soho
+##   --track        start on the flat proving ground instead of London
 ##   --on-foot      start standing beside the car instead of sitting in it
 ##   --windowed     never go fullscreen or capture the mouse (used when taking screenshots)
 ##   --benchmark    run the frame-rate test straight away (seconds=20 for a shorter one);
@@ -33,6 +33,7 @@ const PauseMenu := preload("res://src/ui/pause_menu.gd")
 const CarAudio := preload("res://src/audio/car_audio.gd")
 const Ambience := preload("res://src/audio/ambience.gd")
 const Benchmark := preload("res://src/dev/benchmark.gd")
+const Rescue := preload("res://src/core/rescue.gd")
 
 ## The player's car, modelled in Blender by tools/blender/warden.py.
 const WARDEN_MODEL := "res://assets/vehicles/warden/warden.glb"
@@ -78,6 +79,9 @@ func _ready() -> void:
 		visual.call(&"build", "saloon", Color(0.16, 0.19, 0.23), {"ghost": true})
 	car.call(&"set_visual", visual)
 	car.call(&"place", world.call(&"spawn_transform"))
+	# The map comes and goes round the car, and stays under it when the player walks off.
+	world.call(&"follow", car)
+	world.call(&"keep", car)
 
 	camera = ChaseCamera.new()
 	camera.name = "ChaseCamera"
@@ -131,6 +135,12 @@ func _ready() -> void:
 	player.call(&"take_body", walker, arsenal)
 	player.connect(&"on_foot_changed", _on_foot_changed)
 
+	# Nobody can swim yet: whoever ends up in deep water is put back on dry land.
+	var rescue: Node = Rescue.new()
+	rescue.name = "Rescue"
+	add_child(rescue)
+	rescue.call(&"watch", world, player, car, walker)
+
 	# Sound is made from arithmetic at start-up; there is no point when nothing can play it.
 	if DisplayServer.get_name() != "headless":
 		var sound: Node = CarAudio.new()
@@ -148,7 +158,7 @@ func _ready() -> void:
 	hud = Hud.new()
 	hud.name = "Hud"
 	add_child(hud)
-	hud.call(&"watch", car, world.get(&"map"))
+	hud.call(&"watch", car, world.get(&"map"), null if bool(world.get(&"proving_ground")) else world.get(&"ground"))
 	hud.call(&"watch_foot", player, walker, arsenal)
 
 	selector = WeaponSelector.new()
@@ -166,7 +176,7 @@ func _ready() -> void:
 		var key: String = str(weapon.get(&"key"))
 		debug_panel.call(&"add_subject", weapon, WeaponSchema.entries(key), key, &"weapon")
 	debug_panel.call(&"watch_player", player, arsenal)
-	debug_panel.call(&"set_ground", bool(world.get(&"proving_ground")), MapData.has_soho())
+	debug_panel.call(&"set_ground", bool(world.get(&"proving_ground")), MapData.has_map())
 	debug_panel.connect(&"opened", _refresh_mouse)
 	debug_panel.connect(&"closed", _refresh_mouse)
 	debug_panel.connect(&"restart_requested", restart)
@@ -179,6 +189,8 @@ func _ready() -> void:
 	pause_menu.connect(&"closed", _refresh_mouse)
 	pause_menu.connect(&"hints_requested", func() -> void: hud.call(&"show_hints"))
 	pause_menu.connect(&"restart_requested", restart)
+	pause_menu.connect(&"place_requested", go_to)
+	pause_menu.set(&"places", world.call(&"place_list"))
 	pause_menu.connect(&"benchmark_requested", func() -> void:
 		player.call(&"get_in", true)
 		benchmark.call(&"start", self))
@@ -218,14 +230,30 @@ func _unhandled_input(event: InputEvent) -> void:
 ## Puts the vehicle back where the game starts, with the player in it.
 func restart() -> void:
 	player.call(&"get_in", true)
-	car.call(&"place", world.call(&"spawn_transform"))
+	var start: Transform3D = world.call(&"spawn_transform")
+	world.call(&"settle_at", start.origin)
+	car.call(&"place", start)
 	car.call(&"repair")
 	impacts.call(&"clean", car)
 	camera.call(&"snap")
 
 
+## Puts the car down at one of the map's named places, with the player in it, as it is:
+## nothing is mended on the way.
+func go_to(key: String) -> void:
+	if not bool(world.call(&"has_place", key)):
+		return
+	player.call(&"get_in", true)
+	var spot: Transform3D = world.call(&"spawn_transform", key)
+	world.call(&"settle_at", spot.origin)
+	car.call(&"place", spot)
+	camera.call(&"snap")
+	Game.say(str(world.call(&"place_title", key)))
+
+
 ## The player got out of the car or back into it: the other camera takes the picture.
 func _on_foot_changed(on_foot: bool) -> void:
+	world.call(&"follow", walker if on_foot else car)
 	if on_foot:
 		# They start out looking the way the chase camera was looking.
 		var ahead: Vector3 = -camera.global_basis.z
@@ -255,7 +283,7 @@ func _on_pad_changed(title: String, connected: bool, in_use: bool, known: bool) 
 		pause_menu.call(&"open")
 
 
-## Changes between Soho and the proving ground. The scene is rebuilt from scratch.
+## Changes between London and the proving ground. The scene is rebuilt from scratch.
 func swap_ground() -> void:
 	Game.start_on_proving_ground = not bool(world.get(&"proving_ground"))
 	get_tree().paused = false

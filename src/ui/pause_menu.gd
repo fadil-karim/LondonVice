@@ -15,11 +15,15 @@ signal hints_requested
 signal restart_requested
 ## The player asked for the frame-rate test.
 signal benchmark_requested
+## Asks the game to put the player down at one of the map's named places.
+signal place_requested(key: String)
 
 const PAGE_MENU := "menu"
 const PAGE_CONTROLS := "controls"
 const PAGE_SETTINGS := "settings"
 const PAGE_CREDITS := "credits"
+const PAGE_PLACES := "places"
+const PLACE_COLUMNS := 3
 const PANEL_WIDTH := 860.0
 const SCALES: Array = [[0.0, "Automatic (about 1080 lines)"], [0.5, "50%"], [0.67, "67%"], [0.75, "75%"], [0.85, "85%"], [1.0, "100% (sharpest)"]]
 ## What each controller layout is, in the order `Inputs.LAYOUTS` lists them.
@@ -28,6 +32,10 @@ const LAYOUT_NOTES: Array[String] = [
 	"Classic: on foot, hold the bottom button to sprint and press the left one to jump. Every controller binding is now this layout.",
 	"Left-handed: the two sticks, the two triggers, the two shoulder buttons and the two stick clicks change sides. Every controller binding is now this layout.",
 ]
+
+## The map's named places, for the page that goes to one: {"key", "title"} each, in the
+## order they are shown. Empty where there is no map to go about in.
+var places: Array[Dictionary] = []
 
 var _root: Control = null
 var _title: Label = null
@@ -192,6 +200,9 @@ func _show(page: String) -> void:
 		PAGE_CREDITS:
 			_title.text = "Credits"
 			first = _credits_page()
+		PAGE_PLACES:
+			_title.text = "Go to a place"
+			first = _places_page()
 	if first != null:
 		_focus.call_deferred(first)
 
@@ -213,6 +224,8 @@ func _menu_page() -> Control:
 	_wide_button("Back to the start", func() -> void:
 		close()
 		restart_requested.emit())
+	if not places.is_empty():
+		_wide_button("Go to a place", _show.bind(PAGE_PLACES))
 	_wide_button("Measure the frame rate (takes a minute)", func() -> void:
 		close()
 		benchmark_requested.emit())
@@ -330,6 +343,43 @@ func _credits_page() -> Control:
 	text.add_theme_color_override(&"default_color", Kit.TEXT)
 	text.text = Credits.full_text()
 	_body.add_child(text)
+	return back
+
+
+## A button for each named place of the map. Choosing one shuts the menu and asks the game
+## to go there.
+func _places_page() -> Control:
+	var back: Button = _wide_button("Back", _show.bind(PAGE_MENU))
+	var grid: GridContainer = GridContainer.new()
+	grid.columns = PLACE_COLUMNS
+	grid.add_theme_constant_override(&"h_separation", 8)
+	grid.add_theme_constant_override(&"v_separation", 8)
+	_body.add_child(grid)
+	for place: Dictionary in places:
+		var button: Button = Kit.button(str(place["title"]))
+		button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		button.clip_text = true
+		button.pressed.connect(func() -> void:
+			close()
+			place_requested.emit(str(place["key"])))
+		grid.add_child(button)
+	# Where the D-pad goes from each is said outright. Left to itself the engine picks
+	# whatever it thinks nearest, and from the first row that is the wide button above.
+	var count: int = grid.get_child_count()
+	for i: int in count:
+		var button: Control = grid.get_child(i)
+		var column: int = i % PLACE_COLUMNS
+		var left: Control = grid.get_child(i - 1) if column > 0 else button
+		var right: Control = grid.get_child(i + 1) if column < PLACE_COLUMNS - 1 and i + 1 < count else button
+		var above: Control = grid.get_child(i - PLACE_COLUMNS) if i >= PLACE_COLUMNS else back
+		var below: Control = grid.get_child(i + PLACE_COLUMNS) if i + PLACE_COLUMNS < count else button
+		button.focus_neighbor_left = button.get_path_to(left)
+		button.focus_neighbor_right = button.get_path_to(right)
+		button.focus_neighbor_top = button.get_path_to(above)
+		button.focus_neighbor_bottom = button.get_path_to(below)
+	if count > 0:
+		back.focus_neighbor_bottom = back.get_path_to(grid.get_child(0))
+	_note.text = "You are put down there in the car, wherever you were."
 	return back
 
 

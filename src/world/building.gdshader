@@ -178,7 +178,10 @@ void fragment() {
 	ROUGHNESS = rough;
 	SPECULAR = spec;
 	METALLIC = 0.0;
-	// street lamps are not modelled yet: after dark the lower floors get an even warm wash
-	float lamp = mix(0.07, 0.30, smoothstep(16.0, 3.0, world_pos.y));
+	// street lamps are not modelled yet: after dark the lower floors get an even warm wash.
+	// How far above the pavement: up a wall, the height of a roof, or just over the street
+	// for the underside of a part that bridges it.
+	float above = kind > 2.5 ? 4.0 : (kind > 1.5 ? bay_h.y : UV.y);
+	float lamp = mix(0.07, 0.30, smoothstep(16.0, 3.0, above));
 	EMISSION = emit + col * vec3(1.0, 0.76, 0.50) * night * lamp;
 }

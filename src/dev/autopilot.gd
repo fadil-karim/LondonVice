@@ -9,6 +9,12 @@ signal arrived
 signal stuck_changed(count: int)
 
 const MPH := 2.23694
+## How many points of the line before and after a parked vehicle a sidestep is held for.
+const HOLD := 3
+## The most it does while still turning hard to face along the line, in metres a second.
+const TURNING_SPEED := 3.5
+## How hard it steers back towards the line for each metre it is beside it.
+const PULL := 0.45
 
 var car: RigidBody3D = null
 var line: PackedVector3Array = PackedVector3Array()
@@ -41,6 +47,28 @@ func drive(vehicle: RigidBody3D, points: PackedVector3Array) -> void:
 			total += points[i - 1].distance_to(points[i])
 		_along[i] = total
 	length = total
+
+
+## The point of the line the vehicle is nearest to now.
+func nearest_point() -> Vector3:
+	return line[_at] if _at < line.size() else Vector3.ZERO
+
+
+## How far to the right of the line `here` is, in metres, where the line runs straight;
+## 0 at a corner, where beside the line means nothing.
+func _beside(here: Vector3) -> float:
+	if _at < 1 or _at > line.size() - 3:
+		return 0.0
+	var before: Vector2 = Vector2(line[_at].x - line[_at - 1].x, line[_at].z - line[_at - 1].z)
+	var on: Vector2 = Vector2(line[_at + 1].x - line[_at].x, line[_at + 1].z - line[_at].z)
+	var after: Vector2 = Vector2(line[_at + 2].x - line[_at + 1].x, line[_at + 2].z - line[_at + 1].z)
+	if on.length() < 0.05 or before.length() < 0.05 or after.length() < 0.05:
+		return 0.0
+	if absf(before.angle_to(on)) > 0.3 or absf(on.angle_to(after)) > 0.3:
+		return 0.0
+	var along: Vector2 = on.normalized()
+	var off: Vector2 = Vector2(here.x - line[_at].x, here.z - line[_at].z)
+	return clampf(off.dot(Vector2(-along.y, along.x)), -1.2, 1.2)
 
 
 func _physics_process(dt: float) -> void:
@@ -77,13 +105,15 @@ func _physics_process(dt: float) -> void:
 		return
 
 	# Aim at a point further along: further the faster it is going.
-	var reach: float = clampf(3.0 + absf(speed) * 0.9, 3.6, 24.0)
+	var reach: float = clampf(2.0 + absf(speed) * 0.95, 3.2, 24.0)
 	var aim: int = _at
 	while aim < line.size() - 1 and _along[aim] - _along[_at] < reach:
 		aim += 1
 	var to_aim: Vector3 = car.global_transform.basis.inverse() * (line[aim] - here)
 	var angle: float = atan2(to_aim.x, -to_aim.z)
-	var steer: float = clampf(angle * 2.4, -1.0, 1.0)
+	# Aiming ahead alone leaves the car running beside the line for a long way after a
+	# corner, so on a straight stretch it is also steered back onto the line it is beside.
+	var steer: float = clampf(angle * 2.4 - _beside(here) * PULL * clampf(6.0 / maxf(absf(speed), 1.0), 0.3, 1.0), -1.0, 1.0)
 
 	# Speed for the tightest bend within stopping distance.
 	var allowed: float = top_speed
@@ -103,6 +133,10 @@ func _physics_process(dt: float) -> void:
 			allowed = minf(allowed, sqrt(bend_speed * bend_speed + 2.0 * 3.0 * gap))
 		look += 1
 	allowed = minf(allowed, sqrt(2.0 * 2.5 * maxf(length - progress - 4.0, 0.5)))
+	# No putting the power down until the car points where it is going: with the wheel
+	# hard over and the throttle open it pushes wide out of a tight corner, into whatever
+	# is parked just round it.
+	allowed = minf(allowed, lerpf(top_speed, TURNING_SPEED, clampf((absf(angle) - 0.2) / 0.3, 0.0, 1.0)))
 
 	var throttle: float = clampf((allowed - speed) * 0.5, 0.0, 0.8)
 	var brake: float = clampf((speed - allowed - 0.5) * 0.4, 0.0, 1.0)
@@ -150,6 +184,18 @@ static func keep_clear(points: PackedVector3Array, obstacles: Array[Vector3], cl
 				var want: float = -signf(across) * clampf(clearance - absf(across), 0.0, most)
 				if absf(want) > absf(push[i]):
 					push[i] = want
+	# Begin each sidestep a few points early and hold it a few points late, counted along
+	# the line so that it follows the street round a bend. Without this the easing below
+	# has the line only part of the way over when the car reaches the first vehicle of a row.
+	# It is not carried round a corner: sideways there is another street's sideways, and
+	# the car would be set up for the turn on the wrong side of its lane.
+	var held: PackedFloat32Array = PackedFloat32Array()
+	held.resize(points.size())
+	for i: int in points.size():
+		for k: int in range(-HOLD, HOLD + 1):
+			var j: int = clampi(i + k, 0, points.size() - 1)
+			if absf(push[j]) > absf(held[i]) and sides[i].dot(sides[j]) > 0.9:
+				held[i] = push[j]
 	# Ease in and out of each sidestep over a few car lengths.
 	var out: PackedVector3Array = PackedVector3Array()
 	out.resize(points.size())
@@ -159,7 +205,7 @@ static func keep_clear(points: PackedVector3Array, obstacles: Array[Vector3], cl
 		for k: int in range(-4, 5):
 			var j: int = clampi(i + k, 0, points.size() - 1)
 			var w: float = 5.0 - absf(float(k))
-			total += push[j] * w
+			total += held[j] * w
 			weight += w
 		out[i] = points[i] + sides[i] * (total / weight)
 	return out

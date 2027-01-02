@@ -58,7 +58,7 @@ func build_on_proving_ground() -> void:
 ## Stands a few targets in Argyll Street. The ground is found by looking for it, so call
 ## this once the map is in the world; it waits for the physics to know about the map.
 func build_in_soho(map: RefCounted) -> void:
-	firing_point = Transform3D(Basis(Vector3.UP, -deg_to_rad(SOHO_HEADING)), SOHO_LINE + (map.get(&"shift") as Vector3))
+	firing_point = Transform3D(Basis(Vector3.UP, -deg_to_rad(SOHO_HEADING)), SOHO_LINE + (map.call(&"shift_at", SOHO_LINE) as Vector3))
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var floor_y: float = _ground_under(firing_point.origin)

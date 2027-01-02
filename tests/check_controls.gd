@@ -10,10 +10,14 @@ extends Node
 ## describe them, plugged in and pulled out by the same signal the system sends, and their
 ## buttons and sticks arrive as the events a real one makes.
 ##
+## The last part needs the map: the game is started again in London and the pause menu's
+## page of places is worked with a controller, as far as Tower Bridge.
+##
 ##   godot --headless --path . --fixed-fps 120 res://tests/check_controls.tscn
 
 const MAIN := preload("res://scenes/main.tscn")
 const Pads := preload("res://src/core/pads.gd")
+const MapData := preload("res://src/world/map_data.gd")
 
 const KEYS := false
 const PAD := true
@@ -126,6 +130,7 @@ func _ready() -> void:
 	await _coming_and_going()
 	await _unrecognised()
 	await _layouts()
+	await _going_to_a_place()
 	_old_bindings()
 	print("CONTROLS OK" if failures == 0 else "%d CONTROL(S) FAILED" % failures)
 	_fresh_bindings()
@@ -915,6 +920,153 @@ func _layouts() -> void:
 	await _wait(120)
 	Inputs.use_layout(Inputs.LAYOUT_STANDARD)
 	_check("back to standard, nothing is left changed", Inputs.layout_is_untouched() and _prompts([&"sprint", &"jump", &"aim"]) == ["L3", "Cross", "L2"], str(_prompts([&"sprint", &"jump", &"aim"])))
+
+
+## The map is too big to drive across for a look at the far side of it, so the pause menu
+## can put the player down at any of its named places. That needs the map: the game is
+## started again in London and the page is worked with the controller.
+func _going_to_a_place() -> void:
+	print("-- going to a place, in London --")
+	if not MapData.has_map():
+		_check("the map is built", false)
+		return
+	main.queue_free()
+	await _wait(6)
+	Game.start_on_proving_ground = false
+	main = MAIN.instantiate()
+	add_child(main)
+	await _wait(150)
+	player = main.get(&"player")
+	walker = main.get(&"walker")
+	arsenal = main.get(&"arsenal")
+	car = main.get(&"car")
+	selector = main.get(&"selector")
+	menu = main.get(&"pause_menu")
+	var world: Node3D = main.get(&"world")
+	var known: Dictionary = (world.get(&"map") as RefCounted).get(&"places")
+	_plug_in(0, CONTROLLERS[0])
+	pad_id = 0
+	var start: Vector3 = car.global_position
+	await _tap(&"swap_vehicle", PAD)
+	await _wait(120)
+	_check("out of the car first, in Oxford Street", _on_foot(), "car at %.2f m/s" % car.linear_velocity.length())
+	await _tap(&"pause", PAD)
+	await _wait(6)
+	var presses: int = 0
+	while _focused() != "Go to a place" and presses < 12:
+		await _tap_button(JOY_BUTTON_DPAD_DOWN)
+		presses += 1
+	_check("the menu offers to go to a place", _focused() == "Go to a place", _focused())
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(6)
+	var places: Array = menu.get(&"places")
+	_check("its page lists every named place of the map", _menu_title() == "Go to a place" and places.size() == known.size() and places.size() > 30, "%s, %d of %d" % [_menu_title(), places.size(), known.size()])
+	_check("and starts on the way back", _focused() == "Back", _focused())
+	await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	_check("the D-pad moves down to the first of them", _focused() == str(places[0]["title"]), _focused())
+	await _tap_button(JOY_BUTTON_DPAD_RIGHT)
+	_check("and across to the next", _focused() == str(places[1]["title"]), _focused())
+	await _tap_button(JOY_BUTTON_DPAD_UP)
+	_check("up from the top row is the way back", _focused() == "Back", _focused())
+	await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	for i: int in 20:
+		await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	_check("and down stops at the last row", _focused() == str(places[places.size() - 1 - (places.size() - 1) % 3]["title"]), _focused())
+	await _tap_button(JOY_BUTTON_B)
+	await _wait(6)
+	_check("the right button goes back, and nobody has moved", _menu_title() == "Paused" and _on_foot() and car.global_position.distance_to(start) < 1.0, _menu_title())
+	# The far side of the map, and on a bridge: Tower Bridge.
+	var index: int = -1
+	for i: int in places.size():
+		if str(places[i]["key"]) == "tower_bridge":
+			index = i
+	_check("Tower Bridge is one of them", index >= 0)
+	if index < 0:
+		return
+	presses = 0
+	while _focused() != "Go to a place" and presses < 12:
+		await _tap_button(JOY_BUTTON_DPAD_DOWN)
+		presses += 1
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(6)
+	var columns: int = ((menu.get(&"_body") as Node).get_child(1) as GridContainer).columns
+	await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	for i: int in index / columns:
+		await _tap_button(JOY_BUTTON_DPAD_DOWN)
+	for i: int in index % columns:
+		await _tap_button(JOY_BUTTON_DPAD_RIGHT)
+	_check("the D-pad reaches it", _focused() == "Tower Bridge", _focused())
+	await _tap_button(JOY_BUTTON_A)
+	await _wait(6)
+	var spot: Dictionary = known["tower_bridge"]
+	var there: Vector3 = Vector3(float(spot["x"]), float(spot["y"]), float(spot["z"]))
+	_check("the bottom button goes there: the menu shuts and the game says where", not get_tree().paused and not bool(menu.call(&"is_open")) and said.has("Tower Bridge"), str(said.slice(-1)))
+	_check("in the car, not left behind in Oxford Street", not _on_foot())
+	_check("the car is put down on the bridge", Vector2(car.global_position.x - there.x, car.global_position.z - there.z).length() < 2.0, "%.1f m from it, %.1f km from the start" % [Vector2(car.global_position.x - there.x, car.global_position.z - there.z).length(), car.global_position.distance_to(start) / 1000.0])
+	await _wait(360)
+	_check("and stands on its deck, over the river", car.linear_velocity.length() < 0.3 and absf(car.global_position.y - there.y) < 1.0 and there.y > 8.0, "%.2f m/s, %.2f m above the road, the road %.1f m up" % [car.linear_velocity.length(), car.global_position.y - there.y, there.y])
+	_check("the corner of the screen says which street", str((world.get(&"map") as RefCounted).call(&"street_at", car.global_position).get("name", "")) == "Tower Bridge", str((world.get(&"map") as RefCounted).call(&"street_at", car.global_position).get("name", "")))
+	_hold(&"accelerate", PAD)
+	await _wait(240)
+	_let_go(&"accelerate", PAD)
+	_check("it drives off along the bridge", float(car.get(&"forward_speed")) > 4.0 and absf(car.global_position.y - there.y) < 2.5, "%.1f m/s, %.2f m above where it was put" % [float(car.get(&"forward_speed")), car.global_position.y - there.y])
+	_hold(&"brake", PAD)
+	await _wait(240)
+	_let_go(&"brake", PAD)
+	await _in_the_river(there, deg_to_rad(float(spot["heading_deg"])))
+
+
+## Nobody can swim yet, so nobody is left in the river: the car is dropped into the Thames
+## beside the bridge it stands on, and then the player on foot is.
+func _in_the_river(bridge: Vector3, heading: float) -> void:
+	print("-- in the river --")
+	# Downstream of the middle of the bridge, clear of its piers.
+	var across: Vector3 = Vector3(cos(heading), 0.0, sin(heading))
+	var water: Vector3 = Vector3(bridge.x, 4.0, bridge.z) + across * 45.0
+	var count: int = said.count("Pulled out of the water")
+	# Moved there as it is, not put down there: putting a car down is a fresh start, and
+	# this one has to remember the road it came off.
+	car.global_transform = Transform3D(car.global_transform.basis, water)
+	car.linear_velocity = Vector3.ZERO
+	car.angular_velocity = Vector3.ZERO
+	var lowest: float = water.y
+	for i: int in 1200:
+		await get_tree().physics_frame
+		lowest = minf(lowest, car.global_position.y)
+		if said.count("Pulled out of the water") > count:
+			break
+	_check("the car sinks to the bed of the river and is pulled out", said.count("Pulled out of the water") == count + 1 and lowest < 0.5, "as low as %.1f m" % lowest)
+	await _wait(360)
+	var back: float = Vector2(car.global_position.x - bridge.x, car.global_position.z - bridge.z).length()
+	_check("and stands on the bridge again", back < 80.0 and absf(car.global_position.y - bridge.y) < 2.5 and car.linear_velocity.length() < 0.5, "%.0f m from where it was put down, %.2f m above that, %.2f m/s" % [back, car.global_position.y - bridge.y, car.linear_velocity.length()])
+	# And on its roof, where no wheel touches anything.
+	count = said.count("Pulled out of the water")
+	car.global_transform = Transform3D(Basis(Vector3.FORWARD, PI) * car.global_transform.basis, water)
+	car.linear_velocity = Vector3.ZERO
+	car.angular_velocity = Vector3.ZERO
+	var rolled: float = 1.0
+	for i: int in 1800:
+		await get_tree().physics_frame
+		rolled = minf(rolled, car.global_basis.y.y)
+		if said.count("Pulled out of the water") > count:
+			break
+	await _wait(360)
+	back = Vector2(car.global_position.x - bridge.x, car.global_position.z - bridge.z).length()
+	_check("dropped in upside down, it is pulled out as well", said.count("Pulled out of the water") == count + 1 and back < 80.0 and car.global_basis.y.y > 0.9 and absf(car.global_position.y - bridge.y) < 2.5, "leaning as far as %.2f on the way, %.0f m from where it was put down, now upright by %.2f" % [rolled, back, car.global_basis.y.y])
+	await _tap(&"swap_vehicle", PAD)
+	await _wait(180)
+	_check("getting out on the bridge", _on_foot())
+	var dry: Vector3 = walker.global_position
+	count = said.count("Pulled out of the water")
+	walker.call(&"place", Transform3D(walker.global_transform.basis, water))
+	lowest = water.y
+	for i: int in 1200:
+		await get_tree().physics_frame
+		lowest = minf(lowest, walker.global_position.y)
+		if said.count("Pulled out of the water") > count:
+			break
+	await _wait(60)
+	_check("on foot in the river, they are put back where they last stood dry", said.count("Pulled out of the water") == count + 1 and lowest < 0.5 and walker.global_position.distance_to(dry) < 1.5, "as low as %.1f m, now %.1f m from there" % [lowest, walker.global_position.distance_to(dry)])
 
 
 ## Bindings saved by the first releases, read by this one.

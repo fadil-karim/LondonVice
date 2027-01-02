@@ -49,7 +49,7 @@ func attach(body: CharacterBody3D, carried: Node, weapon_view: Node, landings: N
 
 
 func _on_step(_foot: int, ground: StringName, strength: float) -> void:
-	var kind: String = "soft" if ground == &"grass" else "hard"
+	var kind: String = "soft" if ground == &"grass" else ("wet" if ground == &"shallows" or ground == &"deep" else "hard")
 	var take: int = _rng.randi_range(0, STEP_TAKES - 1)
 	if take == _last_step:
 		take = (take + 1) % STEP_TAKES

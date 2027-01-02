@@ -3,10 +3,12 @@ extends Node3D
 ## they are real objects: hit one and it moves, at a cost to your own car.
 ##
 ## Each is a sleeping rigid body on a simple hull, so hundreds of them cost nothing until
-## something touches them.
+## something touches them. They come and go with the tiles of the map: a tile's kerbs fill
+## up once its ground is solid, a few vehicles a frame, and empty when the tile goes.
 
 const BodyKit := preload("res://src/vehicles/body_kit.gd")
 const CarVisual := preload("res://src/vehicles/car_visual.gd")
+const MapData := preload("res://src/world/map_data.gd")
 
 const LAYER_WORLD := 1
 const LAYER_PROPS := 2
@@ -24,31 +26,62 @@ const CAR_SHAPES: Array = [["hatch", 9], ["saloon", 5], ["estate", 5]]
 ## How far away a parked vehicle is still drawn, by detail setting.
 const DRAW_DISTANCE: Array[float] = [170.0, 260.0, 380.0]
 
+## The most vehicles put at the kerb in one frame, and the most taken away.
+const PER_FRAME := 10
+const AWAY_PER_FRAME := 24
+
+## How many stand in the world now.
 var count: int = 0
 
 var _meshes: Dictionary = {}
 var _hulls: Dictionary = {}
 var _material: PhysicsMaterial = null
-var _bodies: Array[RigidBody3D] = []
+## Tile -> the vehicles standing in it.
+var _by_tile: Dictionary = {}
+## Vehicles still to be put out: [tile, shape, paint, where].
+var _waiting: Array = []
+## Vehicles of tiles that have gone, still to be taken away.
+var _going: Array[RigidBody3D] = []
+## Vehicles at the edge of what is in the world, with no ground under one wheel yet.
+var _unstood: Array[RigidBody3D] = []
+var _detail: int = 1
 
 
-func fill(map: RefCounted) -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.seed = 5150
+func setup() -> void:
 	_material = PhysicsMaterial.new()
 	_material.friction = 0.85
 	_material.bounce = 0.05
-	var exits: Array = map.get(&"exits")
-	for slot: Dictionary in map.get(&"parking"):
+	_detail = int(Game.settings.get("detail", 1))
+
+
+## Fills a tile's kerbs. `slots` are the tile's own (the map build leaves the kerb clear
+## beside each cordon).
+func add_tile(key: Vector2i, slots: Array) -> void:
+	if _by_tile.has(key):
+		return
+	_by_tile[key] = []
+	for entry: Array in plan(key, slots):
+		_waiting.append([key, entry[0], entry[1], entry[2]])
+	# The new ground may be what a vehicle next door was waiting for. One that has been
+	# knocked awake since is left where it has got to.
+	var again: Array[RigidBody3D] = []
+	for body: RigidBody3D in _unstood:
+		if is_instance_valid(body) and not body.freeze and body.sleeping:
+			again.append(body)
+	_unstood.clear()
+	if not again.is_empty():
+		_settle(again)
+
+
+## What will stand at a tile's kerbs: [shape, paint, where] for each vehicle. It depends
+## only on the tile, so a street looks the same each time the player comes back to it,
+## and a route can be planned round what is parked in a tile that is not in the world yet.
+static func plan(key: Vector2i, slots: Array) -> Array:
+	var out: Array = []
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 5150 + key.x * 73856093 + key.y * 19349663
+	for slot: Dictionary in slots:
 		var kind: String = str(slot.get("kind", "car"))
-		# The police have cleared the kerb beside each cordon.
-		var blocked: bool = false
-		for exit: Dictionary in exits:
-			if Vector2(float(slot["x"]) - float(exit["x"]), float(slot["z"]) - float(exit["z"])).length() < 11.0:
-				blocked = true
-				break
-		if blocked:
-			continue
 		var shape_name: String = ""
 		var paint: Color = _pick(PAINTS, rng)
 		if kind == "van":
@@ -69,22 +102,86 @@ func fill(map: RefCounted) -> void:
 			heading += PI
 		heading += rng.randf_range(-0.035, 0.035)
 		var at: Vector3 = Vector3(float(slot["x"]), float(slot.get("y", 0.0)) + 0.02, float(slot["z"]))
-		_add(shape_name, paint, Transform3D(Basis(Vector3.UP, -heading), at))
-	count = _bodies.size()
-	set_detail(int(Game.settings.get("detail", 1)))
-	_settle.call_deferred()
+		out.append([shape_name, paint, Transform3D(Basis(Vector3.UP, -heading), at)])
+	return out
+
+
+## Takes a tile's vehicles away again.
+func remove_tile(key: Vector2i) -> void:
+	if not _by_tile.has(key):
+		return
+	for body: RigidBody3D in _by_tile[key]:
+		if is_instance_valid(body):
+			# out of sight and held still now; the rest of it a few at a time
+			body.visible = false
+			body.freeze = true
+			_going.append(body)
+			count -= 1
+	_by_tile.erase(key)
+	_waiting = _waiting.filter(func(entry: Array) -> bool: return entry[0] != key)
+
+
+## Puts out everything that is still waiting, now: for a test that wants the street full.
+func finish() -> void:
+	while not _waiting.is_empty():
+		_put_out(_waiting.size())
+
+
+## Takes away, now, every vehicle that was waiting to be: for a test that jumps about.
+func tidy() -> void:
+	for body: RigidBody3D in _going:
+		if is_instance_valid(body):
+			body.free()
+	_going.clear()
+
+
+## Every vehicle standing in the world now.
+func standing() -> Array[RigidBody3D]:
+	var out: Array[RigidBody3D] = []
+	for bodies: Array in _by_tile.values():
+		for body: RigidBody3D in bodies:
+			if is_instance_valid(body):
+				out.append(body)
+	return out
 
 
 func set_detail(detail: int) -> void:
-	var reach: float = DRAW_DISTANCE[clampi(detail, 0, 2)]
-	for body: RigidBody3D in _bodies:
-		var mesh: MeshInstance3D = body.get_child(0)
-		mesh.visibility_range_end = reach
-		mesh.visibility_range_end_margin = 20.0
-		mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if detail >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_detail = detail
+	for bodies: Array in _by_tile.values():
+		for body: RigidBody3D in bodies:
+			if is_instance_valid(body):
+				_set_look(body, detail)
 
 
-func _add(shape_name: String, paint: Color, xform: Transform3D) -> void:
+func _process(_delta: float) -> void:
+	if not _waiting.is_empty():
+		_put_out(PER_FRAME)
+	for i: int in mini(AWAY_PER_FRAME, _going.size()):
+		var body: RigidBody3D = _going.pop_back()
+		if is_instance_valid(body):
+			body.free()
+
+
+func _put_out(most: int) -> void:
+	var batch: Array[RigidBody3D] = []
+	while not _waiting.is_empty() and batch.size() < most:
+		var entry: Array = _waiting.pop_back()
+		var body: RigidBody3D = _add(entry[1], entry[2], entry[3])
+		(_by_tile[entry[0]] as Array).append(body)
+		batch.append(body)
+		count += 1
+	if not batch.is_empty():
+		_settle(batch)
+
+
+func _set_look(body: RigidBody3D, detail: int) -> void:
+	var mesh: MeshInstance3D = body.get_child(0)
+	mesh.visibility_range_end = DRAW_DISTANCE[clampi(detail, 0, 2)]
+	mesh.visibility_range_end_margin = 20.0
+	mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON if detail >= 1 else GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+func _add(shape_name: String, paint: Color, xform: Transform3D) -> RigidBody3D:
 	if not _meshes.has(shape_name):
 		_meshes[shape_name] = BodyKit.build(shape_name, true)
 		var hull: ConvexPolygonShape3D = ConvexPolygonShape3D.new()
@@ -105,6 +202,7 @@ func _add(shape_name: String, paint: Color, xform: Transform3D) -> void:
 	body.angular_damp = 1.2
 	body.can_sleep = true
 	body.set_meta(&"surface", "vehicle")
+	body.set_meta(&"shape", shape_name)
 	var mesh: MeshInstance3D = MeshInstance3D.new()
 	mesh.mesh = _meshes[shape_name]
 	mesh.material_override = CarVisual.paint_material()
@@ -116,26 +214,40 @@ func _add(shape_name: String, paint: Color, xform: Transform3D) -> void:
 	shape.shape = _hulls[shape_name]
 	body.add_child(shape)
 	body.transform = xform
+	_set_look(body, _detail)
 	add_child(body)
-	_bodies.append(body)
+	return body
 
 
-## Stands every vehicle on the road under it, then lets it go to sleep.
-func _settle() -> void:
+## Stands each of these vehicles on the road under its wheels, leaning as the road leans,
+## then lets it go to sleep. The road is looked for near the height the vehicle was put
+## at, so that on a bridge it is the bridge it stands on.
+func _settle(bodies: Array[RigidBody3D]) -> void:
 	await get_tree().physics_frame
 	await get_tree().physics_frame
 	var space: PhysicsDirectSpaceState3D = get_world_3d().direct_space_state
-	var query: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.new()
-	query.collision_mask = LAYER_WORLD
-	for body: RigidBody3D in _bodies:
-		var at: Vector3 = body.global_position
-		query.from = at + Vector3(0.0, 3.0, 0.0)
-		query.to = at + Vector3(0.0, -6.0, 0.0)
-		var hit: Dictionary = space.intersect_ray(query)
-		if not hit.is_empty():
-			body.global_position = Vector3(at.x, (hit["position"] as Vector3).y + 0.01, at.z)
-			body.reset_physics_interpolation()
-		body.sleeping = true
+	for body: RigidBody3D in bodies:
+		if not is_instance_valid(body) or body.is_queued_for_deletion() or body.freeze:
+			continue
+		var stood: Transform3D = MapData.stand_on_ground(space, body.global_transform, BodyKit.wheel_positions(str(body.get_meta(&"shape"))))
+		if stood == body.global_transform:
+			# A wheel is over a part of the map that is not in the world yet: it is stood
+			# again when that part arrives.
+			_unstood.append(body)
+			continue
+		stood.origin += stood.basis.y * 0.01
+		body.global_transform = stood
+		body.linear_velocity = Vector3.ZERO
+		body.angular_velocity = Vector3.ZERO
+		body.reset_physics_interpolation()
+	# Being moved wakes a body, so they are put to sleep once the physics has seen the move.
+	# Asleep they cost nothing until something runs into them.
+	await get_tree().physics_frame
+	for body: RigidBody3D in bodies:
+		if is_instance_valid(body) and not body.is_queued_for_deletion() and not body.freeze:
+			body.linear_velocity = Vector3.ZERO
+			body.angular_velocity = Vector3.ZERO
+			body.sleeping = true
 
 
 static func _pick(table: Array, rng: RandomNumberGenerator) -> Variant:

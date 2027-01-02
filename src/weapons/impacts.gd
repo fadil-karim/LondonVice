@@ -26,6 +26,8 @@ const KINDS: Dictionary = {
 	&"pavement": {"sound": "stone", "mark": Color(0.10, 0.10, 0.09), "edge": Color(0.66, 0.64, 0.60), "rim": 0.0, "size": 0.055, "dust": Color(0.62, 0.60, 0.56, 0.8), "sparks": 0.3},
 	&"building": {"sound": "stone", "mark": Color(0.09, 0.08, 0.07), "edge": Color(0.70, 0.66, 0.60), "rim": 0.0, "size": 0.065, "dust": Color(0.66, 0.62, 0.56, 0.85), "sparks": 0.2},
 	&"grass": {"sound": "soft", "mark": Color(0.07, 0.05, 0.03), "edge": Color(0.12, 0.09, 0.05), "rim": 0.0, "size": 0.06, "dust": Color(0.20, 0.15, 0.09, 0.8), "sparks": 0.0},
+	&"shallows": {"sound": "soft", "mark": Color(0.07, 0.05, 0.03), "edge": Color(0.12, 0.09, 0.05), "rim": 0.0, "size": 0.06, "dust": Color(0.20, 0.15, 0.09, 0.8), "sparks": 0.0},
+	&"deep": {"sound": "soft", "mark": Color(0.07, 0.05, 0.03), "edge": Color(0.12, 0.09, 0.05), "rim": 0.0, "size": 0.06, "dust": Color(0.20, 0.15, 0.09, 0.8), "sparks": 0.0},
 	&"vehicle": {"sound": "metal", "mark": Color(0.01, 0.01, 0.01), "edge": Color(0.05, 0.05, 0.05), "rim": 1.0, "size": 0.034, "dust": Color(0.0, 0.0, 0.0, 0.0), "sparks": 1.0},
 	&"steel": {"sound": "steel", "mark": Color(0.30, 0.30, 0.31), "edge": Color(0.46, 0.46, 0.47), "rim": 0.25, "size": 0.05, "dust": Color(0.0, 0.0, 0.0, 0.0), "sparks": 1.0},
 	&"gong": {"sound": "gong", "mark": Color(0.30, 0.30, 0.31), "edge": Color(0.46, 0.46, 0.47), "rim": 0.25, "size": 0.05, "dust": Color(0.0, 0.0, 0.0, 0.0), "sparks": 1.0},

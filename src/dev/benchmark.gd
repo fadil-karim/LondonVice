@@ -36,6 +36,10 @@ var _primitives: float = 0.0
 var _video_memory_peak: float = 0.0
 var _status: Label = null
 var _result: PanelContainer = null
+## The map's tiles, and what they had read and waited for before the test began.
+var _tiles: Node3D = null
+var _tiles_read: int = 0
+var _caught_up: int = 0
 
 
 func _ready() -> void:
@@ -59,7 +63,7 @@ func start(main: Node) -> bool:
 	var world: Node3D = main.get(&"world")
 	var map: RefCounted = world.get(&"map")
 	if map == null or not bool(map.get(&"available")):
-		Game.say("The frame-rate test needs the Soho map")
+		Game.say("The frame-rate test needs the map")
 		return false
 	var line: PackedVector3Array = _route(world, map)
 	if line.size() < 3:
@@ -69,7 +73,12 @@ func start(main: Node) -> bool:
 	var car: RigidBody3D = main.get(&"car")
 	var lift: Vector3 = Vector3(0.0, 0.3, 0.0)
 	car.call(&"repair")
+	world.call(&"settle_at", line[0])
 	car.call(&"place", Transform3D(Basis.IDENTITY, line[0] + lift).looking_at(line[2] + lift, Vector3.UP))
+	_tiles = world.get(&"ground")
+	_tiles.set(&"worst_ms", 0.0)
+	_tiles_read = int(_tiles.get(&"tiles_read"))
+	_caught_up = int(_tiles.get(&"caught_up"))
 	(main.get(&"camera") as Node).call(&"snap")
 	(main.get(&"player") as Node).set(&"hands_off", true)
 	_pilot = Autopilot.new()
@@ -203,6 +212,9 @@ func _finish() -> void:
 		"draw_calls_per_frame": roundi(_draw_calls / float(count)),
 		"triangles_per_frame": roundi(_primitives / float(count)),
 		"video_memory_peak_mb": roundi(_video_memory_peak / 1048576.0),
+		"map_tiles_read": int(_tiles.get(&"tiles_read")) - _tiles_read,
+		"map_worst_hold_up_ms": snappedf(float(_tiles.get(&"worst_ms")), 0.1),
+		"map_waits": int(_tiles.get(&"caught_up")) - _caught_up,
 		"graphics": RenderingServer.get_video_adapter_name(),
 		"graphics_driver": "%s, %s" % [RenderingServer.get_current_rendering_driver_name(), RenderingServer.get_video_adapter_api_version()],
 		"processor": "%s (%d threads)" % [OS.get_processor_name(), OS.get_processor_count()],
@@ -240,6 +252,7 @@ static func _as_text(result: Dictionary) -> String:
 	var display: String = "%.0f Hz" % result["display_hz"] if float(result["display_hz"]) > 0.0 else "refresh rate unknown"
 	lines.append("Window: %s%s    3D view: %s    Detail: %s    Display: %s" % [result["window"], " fullscreen" if result["fullscreen"] else "", result["view_3d"], result["detail"], display])
 	lines.append("Scene: %d draw calls, %d triangles a frame, %d MB video memory at most" % [result["draw_calls_per_frame"], result["triangles_per_frame"], result["video_memory_peak_mb"]])
+	lines.append("Map: %d tiles read on the way, longest hold-up %.1f ms, stopped to wait for it %d times" % [result["map_tiles_read"], result["map_worst_hold_up_ms"], result["map_waits"]])
 	lines.append("Graphics: %s (%s)" % [result["graphics"], result["graphics_driver"]])
 	lines.append("Processor: %s    Memory: %.1f GB" % [result["processor"], result["memory_gb"]])
 	lines.append("System: %s    %s, %s build" % [result["system"], result["engine"], result["build"]])
@@ -296,17 +309,13 @@ func wants_pointer() -> bool:
 func _route(world: Node3D, map: RefCounted) -> PackedVector3Array:
 	var finder: RefCounted = RouteFinder.new()
 	finder.call(&"setup", map)
-	var line: PackedVector3Array = PackedVector3Array()
-	for i: int in ROUTE.size() - 1:
-		var from: Vector3 = (map.call(&"place_transform", ROUTE[i]) as Transform3D).origin
-		var to: Vector3 = (map.call(&"place_transform", ROUTE[i + 1]) as Transform3D).origin
-		var leg: PackedVector3Array = finder.call(&"find", from, to)
-		if leg.is_empty():
-			return PackedVector3Array()
-		line.append_array(leg)
-	var standing: Array[Vector3] = []
-	var parked: Node3D = world.get(&"parked")
-	if parked != null:
-		for body: Node in parked.get_children():
-			standing.append((body as Node3D).global_position)
+	var stops: Array[Vector3] = []
+	for place: String in ROUTE:
+		stops.append((map.call(&"place_transform", place) as Transform3D).origin)
+	var line: PackedVector3Array = finder.call(&"through", stops)
+	if line.size() < 3:
+		return PackedVector3Array()
+	# Most of the way is through parts of the map that are not in the world yet, so where
+	# the parked vehicles stand is read from the map.
+	var standing: Array[Vector3] = world.call(&"standing_in", finder.call(&"tiles_along", line))
 	return Autopilot.keep_clear(Autopilot.widen_corners(line), standing)

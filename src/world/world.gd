@@ -1,20 +1,26 @@
 extends Node3D
-## The place the game is played in: Soho or the proving ground, under a grey sky.
+## The place the game is played in: central London or the proving ground, under a grey sky.
 ##
 ## It owns the sky, the light and the weather, so both grounds look and behave the same.
 ## The hour and the wetness of the road come from `Game`; the handling panel sets both.
+##
+## London is far too big to have in the world at once. `tiles.gd` keeps the part round
+## the player there; the vehicles at the kerb and the police cordon come and go with it.
 
 const MapData := preload("res://src/world/map_data.gd")
+const Tiles := preload("res://src/world/tiles.gd")
 const TestTrack := preload("res://src/world/test_track.gd")
 const Parked := preload("res://src/world/parked.gd")
 const Cordon := preload("res://src/world/cordon.gd")
 const SKY_SHADER := preload("res://src/world/overcast_sky.gdshader")
 const RAIN_SHADER := preload("res://src/world/rain.gdshader")
+## The named place the game starts at.
+const START := "oxford_circus"
 
 ## True when this is the flat proving ground and not the map.
 var proving_ground: bool = false
 var map: MapData = MapData.new()
-## The node holding the ground and buildings.
+## The node holding the ground and buildings: the proving ground, or the tiles of the map.
 var ground: Node3D = null
 var parked: Node3D = null
 var cordon: Node3D = null
@@ -26,27 +32,31 @@ var _rain: GPUParticles3D = null
 var _rain_amount: float = 0.0
 
 
-## Builds the world. With `use_proving_ground` it is the flat test area; otherwise Soho.
+## Builds the world. With `use_proving_ground` it is the flat test area; otherwise London,
+## with the part of it round the start already there when this comes back.
 func build(use_proving_ground: bool) -> void:
-	proving_ground = use_proving_ground or not MapData.has_soho()
+	proving_ground = use_proving_ground or not MapData.has_map() or not map.load_map()
 	_add_sky_and_light()
 	if proving_ground:
 		ground = TestTrack.new()
 		ground.name = "ProvingGround"
 		add_child(ground)
 	else:
-		map.load_soho()
-		var packed: PackedScene = load(MapData.SCENE)
-		ground = packed.instantiate()
-		add_child(ground)
 		parked = Parked.new()
 		parked.name = "Parked"
 		add_child(parked)
-		parked.call(&"fill", map)
+		parked.call(&"setup")
 		cordon = Cordon.new()
 		cordon.name = "Cordon"
 		add_child(cordon)
-		cordon.call(&"close_exits", map)
+		cordon.call(&"setup", map)
+		ground = Tiles.new()
+		ground.name = "Map"
+		add_child(ground)
+		ground.call(&"setup", map)
+		ground.connect(&"tile_solid", _on_tile_solid)
+		ground.connect(&"tile_dropped", _on_tile_dropped)
+		settle_at(spawn_transform().origin)
 	_add_rain()
 	Game.hour_changed.connect(func(_hour: float) -> void: _apply_hour())
 	Game.settings_changed.connect(_apply_detail)
@@ -55,12 +65,86 @@ func build(use_proving_ground: bool) -> void:
 
 
 ## Where the player's vehicle starts: Oxford Circus, facing east along Oxford Street.
-func spawn_transform() -> Transform3D:
+func spawn_transform(place: String = START) -> Transform3D:
 	if proving_ground:
 		return Transform3D(Basis.IDENTITY, Vector3(0.0, 0.3, 0.0))
-	var spot: Transform3D = map.place_transform("oxford_circus")
+	var spot: Transform3D = map.place_transform(place)
 	spot.origin.y += 0.3
 	return spot
+
+
+func has_place(place: String) -> bool:
+	return not proving_ground and map.places.has(place)
+
+
+## What a named place is called where they are listed.
+func place_title(place: String) -> String:
+	if proving_ground:
+		return ""
+	var record: Dictionary = map.places.get(place, {})
+	return str(record.get("title", place.capitalize()))
+
+
+## The map's named places as {"key", "title"}, by title. None on the proving ground.
+func place_list() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if proving_ground:
+		return out
+	for key: String in map.places:
+		out.append({"key": key, "title": place_title(key)})
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool: return str(a["title"]).naturalnocasecmp_to(str(b["title"])) < 0)
+	return out
+
+
+## The map is kept in the world round this from now on: the car, or the player on foot.
+func follow(node: Node3D) -> void:
+	if not proving_ground:
+		ground.call(&"follow", node)
+
+
+## The ground stays under this wherever the player goes: the car they have walked away from.
+func keep(node: Node3D) -> void:
+	if not proving_ground:
+		ground.call(&"keep", node)
+
+
+## Has the map round a spot in the world, whole and solid, before it comes back: for the
+## start, and before anything is put down somewhere far from where the player was.
+func settle_at(at: Vector3) -> void:
+	if not proving_ground:
+		ground.call(&"settle_at", at)
+
+
+## Throws away, now, what has left the world and was waiting its turn to go: for a test
+## that jumps about the map.
+func tidy() -> void:
+	if proving_ground:
+		return
+	ground.call(&"tidy")
+	parked.call(&"tidy")
+
+
+## Where vehicles stand at the kerb in these tiles of the map, whether or not the tiles
+## are in the world just now: for planning a way round them.
+func standing_in(keys: Array[Vector2i]) -> Array[Vector3]:
+	var out: Array[Vector3] = []
+	if proving_ground:
+		return out
+	for key: Vector2i in keys:
+		var facts: Dictionary = map.tile_facts(key)
+		for entry: Array in Parked.plan(key, facts.get("parking", [])):
+			out.append((entry[2] as Transform3D).origin)
+	return out
+
+
+func _on_tile_solid(key: Vector2i, facts: Dictionary) -> void:
+	parked.call(&"add_tile", key, facts.get("parking", []))
+	cordon.call(&"add_tile", key, facts.get("exits", []))
+
+
+func _on_tile_dropped(key: Vector2i) -> void:
+	parked.call(&"remove_tile", key)
+	cordon.call(&"remove_tile", key)
 
 
 func _process(delta: float) -> void:

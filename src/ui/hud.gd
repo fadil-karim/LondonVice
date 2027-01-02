@@ -63,13 +63,15 @@ func _ready() -> void:
 	_apply_settings()
 
 
-func watch(body: RigidBody3D, map_data: RefCounted) -> void:
+## `tiles` is the node that keeps the map in the world, which the corner map is drawn
+## from; null on the proving ground.
+func watch(body: RigidBody3D, map_data: RefCounted, tiles: Node3D = null) -> void:
 	vehicle = body
 	map = map_data
 	_atlas.set(&"target", vehicle)
-	_atlas.visible = map != null and bool(map.get(&"available"))
+	_atlas.visible = tiles != null and map != null and bool(map.get(&"available"))
 	if _atlas.visible:
-		_atlas.call(&"prepare", map)
+		_atlas.call(&"prepare", map, tiles)
 	# The weapon tag hangs under the corner map; with no map it takes the corner itself.
 	_tag.offset_top = MARGIN + MAP_SIZE + 12.0 if _atlas.visible else MARGIN
 	_street = ""
@@ -129,7 +131,7 @@ func _process(delta: float) -> void:
 			_check_wear()
 	# Street name: shown when the player has settled onto a different street.
 	if _poll <= 0.0 and map != null and bool(map.get(&"available")):
-		var here: Dictionary = map.call(&"street_at", walker.global_position if walking else vehicle.global_position)
+		var here: Dictionary = map.call(&"street_at", walker.global_position if walking else vehicle.global_position, 14.0, _street)
 		var street_name: String = str(here.get("name", ""))
 		if street_name.is_empty() or street_name == _street:
 			_pending = ""

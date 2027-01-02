@@ -34,6 +34,9 @@ const SURFACES: Dictionary = {
 	&"kerb": {"dry": 0.96, "wet_share": 1.1},
 	&"grass": {"dry": 0.62, "wet_share": 1.5},
 	&"building": {"dry": 0.9, "wet_share": 1.0},
+	# the bed of a lake or a fountain, and of the river: mud under water
+	&"shallows": {"dry": 0.50, "wet_share": 1.0},
+	&"deep": {"dry": 0.40, "wet_share": 1.0},
 }
 
 ## How wet the roads are: 0 dry, 1 soaked.

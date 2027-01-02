@@ -17,7 +17,7 @@ signal opened
 signal closed
 ## Asks the game to put the vehicle back at its starting point.
 signal restart_requested
-## Asks the game to swap between Soho and the proving ground.
+## Asks the game to swap between London and the proving ground.
 signal ground_swap_requested
 
 const GROUP_WORLD := "World"
@@ -161,7 +161,7 @@ func set_ground(on_proving_ground: bool, soho_available: bool) -> void:
 	_on_proving_ground = on_proving_ground
 	_soho_available = soho_available
 	if _ground_button != null:
-		_ground_button.text = "Back to Soho" if on_proving_ground else "Go to the proving ground"
+		_ground_button.text = "Back to London" if on_proving_ground else "Go to the proving ground"
 		_ground_button.disabled = on_proving_ground and not soho_available
 
 

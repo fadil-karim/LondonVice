@@ -154,29 +154,92 @@ func _run() -> void:
 			if atlas != null:
 				atlas.save_png(ProjectSettings.globalize_path("res://out/shots/atlas.png"))
 		"places":
-			# Every named place from street level, to see what the map looks like there.
+			# Every named place from street level and from above, to see what the map
+			# looks like there. `only=a,b` on the command line keeps it to those places,
+			# and `plan_view` adds a picture from straight overhead with north at the
+			# top, 782 m by 440 m, for laying beside a plan of the street data.
 			var world: Node3D = main.get(&"world")
 			var map: RefCounted = world.get(&"map")
-			for place_name: String in (map.get(&"places") as Dictionary).keys():
+			var only: PackedStringArray = PackedStringArray()
+			var plan_view: bool = false
+			for arg: String in OS.get_cmdline_user_args():
+				if arg.begins_with("only="):
+					only = arg.substr(5).split(",", false)
+				elif arg == "plan_view":
+					plan_view = true
+			var names: Array = (map.get(&"places") as Dictionary).keys()
+			names.sort()
+			for place_name: String in names:
+				if not only.is_empty() and not only.has(place_name):
+					continue
 				var spot: Transform3D = map.call(&"place_transform", place_name)
 				spot.origin.y += 0.3
+				world.call(&"settle_at", spot.origin)
 				car.call(&"place", spot)
+				camera.make_current()
 				camera.call(&"snap")
-				await _wait(1.2)
+				await _wait(1.5, 3)
 				await _shot("place_%s" % place_name)
+				await _above(car.global_position, 120.0, 0.6, 3)
+				await _shot("place_%s_above" % place_name)
+				if plan_view:
+					var overhead: Camera3D = _eye()
+					overhead.projection = Camera3D.PROJECTION_ORTHOGONAL
+					overhead.size = 440.0
+					overhead.global_transform = Transform3D(Basis(Vector3.RIGHT, -PI * 0.5), car.global_position + Vector3(0.0, 400.0, 0.0))
+					await _wait(0.4, 3)
+					await _shot("place_%s_plan" % place_name)
+					overhead.projection = Camera3D.PROJECTION_PERSPECTIVE
+		"far":
+			# From high up and a long way back: the part of the map that is there in full,
+			# and the scenery that goes on beyond it to the haze.
+			var world: Node3D = main.get(&"world")
+			var map: RefCounted = world.get(&"map")
+			for view: Array in [["oxford_circus", 0.0], ["westminster_bridge", 0.6], ["west_carriage_drive", -1.2], ["outer_circle", 2.4]]:
+				var spot: Transform3D = map.call(&"place_transform", str(view[0]))
+				world.call(&"settle_at", spot.origin)
+				car.call(&"place", Transform3D(spot.basis, spot.origin + Vector3(0.0, 0.3, 0.0)))
+				await _wait(1.0, 1)
+				var eye: Camera3D = _eye()
+				var from: Vector3 = Vector3(sin(float(view[1])), 0.0, cos(float(view[1])))
+				eye.global_position = spot.origin + from * 520.0 + Vector3(0.0, 170.0, 0.0)
+				eye.look_at(spot.origin + Vector3(0.0, 10.0, 0.0), Vector3.UP)
+				eye.fov = 55.0
+				eye.far = 6000.0
+				eye.make_current()
+				await _wait(0.4, 4)
+				await _shot("far_%s" % str(view[0]))
 		"cordon":
+			# Roads out of the map as the police have closed them: the first three wide
+			# ones, or the closures nearest the places given as `at=x,z;x,z`. Each from
+			# the car, from the pavement side and from above.
 			var world: Node3D = main.get(&"world")
 			var map: RefCounted = world.get(&"map")
 			var exits: Array = map.get(&"exits")
-			var seen: int = 0
-			for exit: Dictionary in exits:
-				if float(exit.get("street_width", 0.0)) < 9.0 or seen >= 3:
+			var chosen: Array = []
+			for arg: String in OS.get_cmdline_user_args():
+				if not arg.begins_with("at="):
 					continue
+				for pair: String in arg.substr(3).split(";", false):
+					var xz: PackedFloat64Array = pair.split_floats(",")
+					var nearest: Dictionary = {}
+					for exit: Dictionary in exits:
+						if nearest.is_empty() or Vector2(float(exit["x"]) - xz[0], float(exit["z"]) - xz[1]).length() \
+								< Vector2(float(nearest["x"]) - xz[0], float(nearest["z"]) - xz[1]).length():
+							nearest = exit
+					chosen.append(nearest)
+			if chosen.is_empty():
+				for exit: Dictionary in exits:
+					if float(exit.get("street_width", 0.0)) >= 9.0 and chosen.size() < 3:
+						chosen.append(exit)
+			var seen: int = 0
+			for exit: Dictionary in chosen:
 				seen += 1
 				var out: Vector3 = Vector3(float(exit["dir_x"]), 0.0, float(exit["dir_z"]))
 				var heading: float = rad_to_deg(atan2(out.x, -out.z))
 				# Sixteen metres back from the tape, on the road as high as it is there.
 				var back: Vector3 = Vector3(float(exit["x"]) - out.x * 16.0, 0.0, float(exit["z"]) - out.z * 16.0)
+				world.call(&"settle_at", Vector3(back.x, float(exit.get("y", 0.0)), back.z))
 				await get_tree().physics_frame
 				var floor_y: float = MapData.ground_under(world.get_world_3d().direct_space_state, back)
 				if is_nan(floor_y):
@@ -200,6 +263,8 @@ func _run() -> void:
 				eye.make_current()
 				await _frames(4)
 				await _shot("cordon_%d_close" % seen)
+				await _above(middle, 38.0, 1.15, 3)
+				await _shot("cordon_%d_above" % seen)
 		"menu":
 			var menu: CanvasLayer = main.get(&"pause_menu")
 			menu.call(&"open")
@@ -239,6 +304,9 @@ func _run() -> void:
 			menu.call(&"_show", "credits")
 			await _wait(0.3)
 			await _shot("menu_credits")
+			menu.call(&"_show", "places")
+			await _wait(0.3)
+			await _shot("menu_places")
 			menu.call(&"close")
 		"wet":
 			Game.raining = true
@@ -632,24 +700,24 @@ func _eye() -> Camera3D:
 
 
 ## Looks down at `at` from `height` metres up, tilted `pitch` radians below level.
-func _above(at: Vector3, height: float, pitch: float) -> void:
+func _above(at: Vector3, height: float, pitch: float, drawn: int = DRAWN_FRAMES) -> void:
 	var eye: Camera3D = _eye()
 	var back: float = height / tan(pitch)
 	eye.global_position = at + Vector3(0.0, height, back)
 	eye.look_at(at, Vector3.UP)
 	eye.fov = 55.0
 	eye.make_current()
-	await _wait(0.4)
+	await _wait(0.4, drawn)
 
 
 ## Drawing is switched off for all but the last frames of a wait: on a machine with no
 ## graphics card nearly all of a run goes on frames nobody keeps. It relies on --fixed-fps,
 ## and must go if the game ever gets particles that only move on drawn frames.
-func _wait(seconds: float) -> void:
+func _wait(seconds: float, drawn: int = DRAWN_FRAMES) -> void:
 	var frames: int = int(ceil(seconds * 60.0))
-	RenderingServer.render_loop_enabled = frames <= DRAWN_FRAMES
+	RenderingServer.render_loop_enabled = frames <= drawn
 	for i: int in frames:
-		if i == frames - DRAWN_FRAMES:
+		if i == frames - drawn:
 			RenderingServer.render_loop_enabled = true
 		await get_tree().process_frame
 	RenderingServer.render_loop_enabled = true

@@ -1,0 +1,30 @@
+{
+	"main": {
+		"what": "Oxford Circus to Cambridge Circus by Oxford Street and Charing Cross Road",
+		"from": "oxford_circus", "via": [], "to": "cambridge_circus"
+	},
+	"backstreets": {
+		"what": "The same by the back streets of Soho",
+		"from": "oxford_circus", "via": ["golden_square", "soho_square", "old_compton_street"], "to": "cambridge_circus"
+	},
+	"west": {
+		"what": "Marble Arch through Hyde Park and down the King's Road to Chelsea Bridge",
+		"from": "marble_arch", "via": ["west_carriage_drive", "kings_road"], "to": "chelsea_bridge"
+	},
+	"south": {
+		"what": "Oxford Circus by Trafalgar Square and over Westminster Bridge to the Elephant and Castle",
+		"from": "oxford_circus", "via": ["trafalgar_square", "westminster_bridge"], "to": "elephant_and_castle"
+	},
+	"north": {
+		"what": "The Elephant and Castle over Blackfriars Bridge and up Fleet Street to King's Cross",
+		"from": "elephant_and_castle", "via": ["blackfriars_bridge", "fleet_street"], "to": "kings_cross"
+	},
+	"embankment": {
+		"what": "Parliament Square along the river and through the City to Tower Bridge",
+		"from": "parliament_square", "via": ["blackfriars_bridge"], "to": "tower_bridge"
+	},
+	"parks": {
+		"what": "Regent's Park's Outer Circle by the Euston Road and King's Cross to Aldwych",
+		"from": "outer_circle", "via": ["euston_road", "kings_cross"], "to": "aldwych"
+	}
+}

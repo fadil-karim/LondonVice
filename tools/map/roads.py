@@ -13,7 +13,6 @@ from shapely.strtree import STRtree
 import re
 
 import osm as osm_mod
-from common import RECT_X, RECT_NN
 
 
 # The game shows street names and nothing else. Most named ways are streets, but an access
@@ -38,6 +37,7 @@ PED_MIN_HALF = 1.25
 PED_SIDE_MARGIN = 2.0       # raised margin left each side of a pedestrianised street
 PED_MAX_WIDTH = 10.0
 KERB_RADIUS = 3.0           # fillet radius at junction corners
+ROUND_SEGS = 5              # straight pieces in a quarter turn of a rounded corner
 BUILDING_GAP = 0.3          # buildings are cut back to carriageway + this
 
 # Carriageway width is driven by the real gap between the building lines
@@ -56,7 +56,6 @@ CLASS_RANGE_ONE_WAY = {
 }
 LINK_RANGE_TWO_WAY = (5.0, 8.0)
 LINK_RANGE_ONE_WAY = (4.5, 7.0)
-BOUNDARY_ROADS = ("Oxford Street", "Regent Street", "Shaftesbury Avenue", "Charing Cross Road")
 
 
 @dataclass
@@ -93,6 +92,10 @@ class Edge:
     pair: int = -1           # the opposite half of a dual carriageway, if any
     pair_gap: float = 0.0    # typical distance between the two centrelines
     bpass: bool = False      # tunnel=building_passage
+    bridge: bool = False     # carried over water, a road or a railway
+    layer: int = 0
+    tunnel: bool = False     # a road tunnel, built here as a street open to the sky
+    deck: int = 0            # 0: on the ground. Otherwise the number of the deck surface it lies on (decks.py)
     clearance: float = 0.0   # 5th percentile distance from centreline to a building, metres
     corridor: float = 0.0    # narrowest building-to-building gap after buildings were cut back
 
@@ -103,9 +106,7 @@ class RoadNet:
     edges: list
     restrictions: list          # dicts
     crossings: list             # dicts {x, n, kind, edge}
-    carriageway: Polygon        # road-level asphalt (drivable roads), plan frame
-    ped_level: Polygon          # road-level paving (pedestrianised streets), not overlapping carriageway
-    low: Polygon                # union of the two
+    surfaces: object            # Surfaces: the road-level surfaces of any window of the map
     clamps: list                # notes for the report
     way_edges: dict             # osm way id -> [edge ids]
     osm_to_node: dict           # osm node id -> node id
@@ -142,21 +143,35 @@ def _lanes(tags) -> int:
 
 
 def _keep_way(w) -> str:
-    """'' to drop the way, otherwise its kind."""
+    """'' to drop the way, otherwise its kind.
+
+    Nothing is built below the ground. A road tunnel that has a name and is a street in its own
+    right (Upper Thames Street) is kept and built as a street open to the sky, with the
+    buildings over it cut back, because the streets at its two ends only join through it. An
+    underpass is dropped: the junction it dives under is there to be driven over instead."""
     t = w.tags
     hw = t.get("highway")
     if t.get("area") == "yes" or hw is None:
         return ""
-    if t.get("tunnel") == "yes" or t.get("indoor") == "yes" or t.get("highway") == "corridor":
+    if t.get("indoor") == "yes" or hw == "corridor":
         return ""
+    name = t.get("name", "")
+    if "underpass" in name.lower():
+        return ""                                   # the ramps down to it go with it
+    if t.get("tunnel") == "yes":
+        if hw not in osm_mod.DRIVABLE or hw == "service" or not name:
+            return ""
+        return "drive"
     try:
         if float(t.get("layer", "0")) < 0:
             return ""
     except ValueError:
         pass
+    # A level is said of floors: the deck of a car park, a way through a station. On a street
+    # it only says that the street stands higher than the doors beside it, and the street stays.
     lvl = str(t.get("level", "0")).split(";")[0]
     try:
-        if float(lvl) != 0.0:
+        if float(lvl) != 0.0 and (hw not in osm_mod.DRIVABLE or hw == "service"):
             return ""
     except ValueError:
         pass
@@ -173,8 +188,49 @@ def _keep_way(w) -> str:
     return ""
 
 
-def build_graph(data: osm_mod.OsmData):
-    rect = box(RECT_X[0], RECT_NN[0], RECT_X[1], RECT_NN[1])
+CUTTING_LANE = 3.5          # how wide a lane of a road in a cutting is taken to be
+CUTTING_MARGIN = 3.0        # and how far past the road its cutting is taken to reach: a wall each side, and the
+                            # map's line is not the middle of it to the metre
+
+
+def cuttings(data) -> list:
+    """The strips of the map taken up by roads that were dropped for being below the ground
+    and are open to the sky: the ramps down to an underpass, the way down into a basement.
+    The survey saw the floor of each, and it is not ground: nothing is built down there, and
+    the streets beside it are to stay level."""
+    out = []
+    for w in data.highways:
+        t = w.tags
+        hw = t.get("highway")
+        if hw not in osm_mod.DRIVABLE or _keep_way(w):
+            continue
+        if t.get("tunnel", "no") != "no" or t.get("covered", "no") != "no" or t.get("bridge", "no") != "no":
+            continue                                  # under cover, or over something: the survey saw that
+        try:
+            below = float(t.get("layer", "0")) < 0 or float(str(t.get("level", "0")).split(";")[0]) < 0
+        except ValueError:
+            below = False
+        if not below and "underpass" not in t.get("name", "").lower():
+            continue
+        pts = [data.nodes[i] for i in w.refs if i in data.nodes]
+        if len(pts) < 2:
+            continue
+        lanes = _lanes(t) if "lanes" in t else (1 if hw == "service" or hw.endswith("_link") else 2)
+        strip = LineString(pts).buffer(lanes * CUTTING_LANE / 2.0 + CUTTING_MARGIN, quad_segs=2, cap_style="flat")
+        if not strip.is_empty:
+            out.append(strip)
+    return out
+
+
+def _layer(tags) -> int:
+    try:
+        return int(float(tags.get("layer", "0")))
+    except ValueError:
+        return 0
+
+
+def build_graph(data: osm_mod.OsmData, rect):
+    """rect: the part of the plan frame that roads are built in (a shapely box)."""
     kept = []
     for w in data.highways:
         kind = _keep_way(w)
@@ -254,7 +310,9 @@ def build_graph(data: osm_mod.OsmData):
                     line=part, tag_width=osm_mod._num(t.get("width")),
                     passage=t.get("tunnel") == "building_passage" or t.get("covered") in ("yes", "arcade", "colonnade"),
                     way_id=w.id, was_cls=t.get("was:highway", ""), dual=t.get("dual_carriageway") == "yes",
-                    bpass=t.get("tunnel") == "building_passage")
+                    bpass=t.get("tunnel") == "building_passage",
+                    bridge=t.get("bridge", "no") not in ("no", ""), layer=_layer(t),
+                    tunnel=t.get("tunnel") == "yes")
                 edges.append(e)
                 nodes[a_id].edges.append(e.id)
                 nodes[b_id].edges.append(e.id)
@@ -318,7 +376,7 @@ def find_pairs(edges):
             e.pair, e.pair_gap = best, best_gap
 
 
-def assign_widths(edges, buildings_polys, ped_area_union):
+def assign_widths(edges, buildings_polys):
     """Decide the carriageway width of every drive/ped edge from the real building gap, class and tags."""
     clamps = []
     big = [p for p in buildings_polys if p.area >= 12.0]
@@ -335,27 +393,34 @@ def assign_widths(edges, buildings_polys, ped_area_union):
             # ignore the mouth of the passage, where the wall is right beside the centreline
             outside = outside[outside > 1.6] if (outside > 1.6).sum() >= 2 else outside
         clear = float(np.percentile(outside, 5)) if len(outside) else 0.0
+        # a road in a tunnel or on a bridge is as wide as its class and lanes say: the buildings
+        # that stand over it, or under it, say nothing about it, and are cut back to it
+        carried = e.tunnel or e.bridge or e.layer >= 1
         e.clearance = clear
         if _is_carriage(e):
             cls = e.cls if e.kind == "drive" else e.was_cls
+            one = e.oneway != 0
+            if cls.endswith("_link"):
+                lo, hi = LINK_RANGE_ONE_WAY if one else LINK_RANGE_TWO_WAY
+            else:
+                lo, hi = (CLASS_RANGE_ONE_WAY if one else CLASS_RANGE_TWO_WAY).get(cls, (4.5, 6.5))
             if e.tag_width and 2.4 <= e.tag_width <= 30.0:
                 want = e.tag_width
             elif e.pair >= 0:
                 want = e.lanes * 3.25 + 0.5 if e.lanes else 4.0
                 want = max(want, e.pair_gap + 0.4)      # the two halves must meet in the middle
+            elif carried:
+                want = min(max(e.lanes * 3.25 + 0.5, lo), hi) if e.lanes else (lo + hi) / 2.0
             else:
-                one = e.oneway != 0
-                if cls.endswith("_link"):
-                    lo, hi = LINK_RANGE_ONE_WAY if one else LINK_RANGE_TWO_WAY
-                else:
-                    lo, hi = (CLASS_RANGE_ONE_WAY if one else CLASS_RANGE_TWO_WAY).get(cls, (4.5, 6.5))
                 want = STREET_SHARE * 2.0 * clear if len(outside) else lo
                 if e.lanes:
                     want = min(max(want, e.lanes * 3.0), e.lanes * 3.75 + 2.5)
                 want = min(max(want, lo), hi)
             e.wanted_width = want
             half = want / 2.0
-            if len(outside):
+            if carried:
+                e.clearance = max(clear, half + PAVEMENT_MIN)
+            elif len(outside):
                 half = min(half, clear - PAVEMENT_MIN)
             else:
                 half = min(half, 1.7)            # wholly inside a building: a passage
@@ -401,61 +466,228 @@ def clean_poly(g, min_area=0.05):
     return unary_union(ps) if ps else Polygon()
 
 
-def _edge_area(e, nodes):
-    """Buffered centreline: round where it meets other roads, square at a dead end."""
-    half = e.width / 2.0
-    carriage_deg = lambda nid: sum(1 for _ in nodes[nid].edges)
-    dead_a = carriage_deg(e.a) == 1 and nodes[e.a].osm_id != 0
-    dead_b = carriage_deg(e.b) == 1 and nodes[e.b].osm_id != 0
-    if not dead_a and not dead_b:
-        return e.line.buffer(half, quad_segs=6)
-    parts = [e.line.buffer(half, quad_segs=6, cap_style="flat")]
-    if not dead_a:
-        parts.append(Point(e.line.coords[0]).buffer(half, quad_segs=6))
-    if not dead_b:
-        parts.append(Point(e.line.coords[-1]).buffer(half, quad_segs=6))
-    return unary_union(parts)
+DISC_SIDES = 24
 
 
-def build_surfaces(nodes, edges, buildings_union, ped_area_union):
-    """Road-level polygons: asphalt carriageway and pedestrianised paving."""
-    rect = box(RECT_X[0], RECT_NN[0], RECT_X[1], RECT_NN[1])
-    drive_parts = [_edge_area(e, nodes) for e in edges if e.kind == "drive"]
-    ped_parts = []
+def _disc(x: float, n: float, radius: float) -> Polygon:
+    """A round end for the roads that meet at a junction: a 24-sided shape drawn round the
+    circle, its corners at the same compass points wherever it is. Two roads of one width that
+    meet at a point get the very same shape, so joining them leaves no splinters."""
+    k = np.arange(DISC_SIDES) * (2.0 * math.pi / DISC_SIDES)
+    r = radius / math.cos(math.pi / DISC_SIDES)
+    return Polygon(np.stack([x + r * np.cos(k), n + r * np.sin(k)], axis=1))
+
+
+def _edge_areas(edges, nodes) -> list:
+    """The strip of each edge, square at both ends, and one round end for each width at each
+    junction. A dead end stays square."""
+    out = []
+    ends = set()
     for e in edges:
-        if e.kind != "ped":
-            continue
-        area = _edge_area(e, nodes)
-        if ped_area_union is not None and not ped_area_union.is_empty and not _is_carriage(e):
-            line = e.line.difference(ped_area_union.buffer(-1.0))
-            if line.is_empty or line.length < 1.0:
+        half = e.width / 2.0
+        # sharp joins: a bend in the middle line makes one corner in each side, not a fan of them
+        out.append(e.line.buffer(half, cap_style="flat", join_style="mitre", mitre_limit=1.6))
+        for nid, at in ((e.a, e.line.coords[0]), (e.b, e.line.coords[-1])):
+            dead = sum(1 for _ in nodes[nid].edges) == 1 and nodes[nid].osm_id != 0
+            key = (nid, round(half, 3))
+            if not dead and key not in ends:
+                ends.add(key)
+                out.append(_disc(at[0], at[1], half))
+    return out
+
+
+SMALL_HOLE = 30.0          # an island in the road smaller than this, in square metres, is paved over
+WINDOW_MARGIN = 64.0       # a tile is handed the blocks this far beyond it
+GRAIN = 1.0 / 1024.0       # the grid every point of a block is put on, the same one the ground's mesh uses
+
+
+def on_grain(geoms):
+    """Shapes with every point moved onto the 1/1024 m grid, and anything that collapses in the
+    move (a splinter, a spike with no width) taken away. Returns an array like the one given."""
+    # the second call only takes the grid off the shapes again: see ground.on_grain
+    return shapely.set_precision(shapely.set_precision(np.asarray(geoms, dtype=object), GRAIN), 0.0)
+
+
+class Surfaces:
+    """What is at road level, for the whole map: the strip of every road, and the blocks left
+    standing between them.
+
+    The blocks are worked out once, for the whole map, and a tile is handed the ones near it
+    whole. Rounding a corner or setting a kerb back is done by a routine that first tidies the
+    outline it is given, by an amount that depends on where the outline starts and ends, so a
+    block cut off at the edge of a tile came out a few millimetres different from the same
+    block cut off at the edge of the next one, and the two tiles did not meet. Handing each
+    tile the same whole shape is what makes them agree along their shared edge.
+    """
+
+    def __init__(self, nodes, edges, footprints, ped_areas):
+        self.nodes = nodes
+        self.edges = edges
+        self.ped_areas = list(ped_areas)
+        self.keep = [p for p in footprints if p.area >= 12.0]
+        self.keep_tree = STRtree(self.keep) if self.keep else None
+        self.drive, self.ped = self._strips(())
+        self.drive_tree = STRtree(self.drive) if self.drive else None
+        self.ped_tree = STRtree(self.ped) if self.ped else None
+        self.road_blocks, self.low_blocks = [], []
+        self.low_parent, self.cut = [], set()
+        self.inside_kerb, self.inside_gap = [], []
+        self.road_tree = self.low_tree = None
+        self.low_strips, self.low_strip_tree = [], None      # the strips that are on the ground, not on a deck
+
+    def _strips(self, left_out) -> tuple:
+        """(the strips of the roads, the strips of the pedestrianised streets), without the
+        edges whose numbers are in left_out."""
+        edges, nodes = self.edges, self.nodes
+        drive = _edge_areas([e for e in edges if e.kind == "drive" and e.id not in left_out], nodes)
+        cores = [g for g in (p.buffer(-1.0) for p in self.ped_areas) if not g.is_empty]
+        core_tree = STRtree(cores) if cores else None
+        whole, cut = [], []
+        for e in edges:
+            if e.kind != "ped" or e.id in left_out:
                 continue
-            area = line.buffer(e.width / 2.0, quad_segs=6)
-        ped_parts.append(area)
-    road = unary_union(drive_parts) if drive_parts else Polygon()
-    ped = unary_union(ped_parts) if ped_parts else Polygon()
+            # a pedestrianised way that only crosses a mapped square gets no strip of its own there
+            if core_tree is not None and not _is_carriage(e):
+                hit = [cores[int(k)] for k in core_tree.query(e.line, predicate="intersects")]
+                if hit:
+                    line = e.line.difference(unary_union(hit))
+                    if not line.is_empty and line.length >= 1.0:
+                        cut.append(line.buffer(e.width / 2.0, quad_segs=6))
+                    continue
+            whole.append(e)
+        return drive, _edge_areas(whole, nodes) + cut
 
-    keep_out = buildings_union.buffer(1.0, quad_segs=2) if buildings_union is not None else Polygon()
+    @staticmethod
+    def _near(tree, items, shape):
+        if tree is None:
+            return []
+        return [items[int(k)] for k in sorted(int(k) for k in tree.query(shape, predicate="intersects"))]
 
-    def close(g):
-        if g.is_empty:
-            return g
-        closed = g.buffer(KERB_RADIUS, quad_segs=8).buffer(-KERB_RADIUS, quad_segs=8)
-        extra = closed.difference(g).difference(keep_out)
-        # keep only real fillets, not hairline differences from the round trip
-        extra = clean_poly(extra.buffer(-0.02).buffer(0.02), 0.02)
-        return unary_union([g, extra])
+    def rough(self, rect) -> list:
+        """Every strip of road or pedestrianised street that touches a rectangle, as it comes,
+        bridges and all."""
+        window = box(*rect)
+        return self._near(self.drive_tree, self.drive, window) + self._near(self.ped_tree, self.ped, window)
 
-    road_c = close(road)
-    low_c = close(unary_union([road_c, ped]))
-    road_c = clean_poly(road_c.intersection(rect).simplify(0.03, preserve_topology=True))
-    low_c = clean_poly(low_c.intersection(rect).simplify(0.03, preserve_topology=True))
-    low = _fill_small_holes(unary_union([low_c, road_c]), 30.0)
-    road_c = _fill_small_holes(road_c, 30.0).intersection(low)
-    road_c = clean_poly(road_c, 2.0)
-    ped_level = clean_poly(low.difference(road_c), 1.0)
-    low = unary_union([road_c, ped_level])
-    return road_c, ped_level, low
+    def _round(self, blocks, window, beside=None):
+        """Blocks with their corners rounded to KERB_RADIUS, but not where a building stands, and
+        with the small ones that lie wholly inside the window taken away. beside: only the
+        corners that touch this shape are rounded; the rest have been rounded before, and doing
+        it again would shave a splinter off every one of them."""
+        if not blocks:
+            return []
+        arr = np.array(blocks, dtype=object)
+        opened = shapely.buffer(shapely.buffer(arr, -KERB_RADIUS, quad_segs=ROUND_SEGS), KERB_RADIUS, quad_segs=ROUND_SEGS)
+        cut = shapely.difference(arr, opened)                       # what rounding takes off each block
+        edge = window.boundary
+        out = []
+        for block, off in zip(blocks, cut):
+            if not off.is_empty:
+                # a corner is taken off whole, exactly as the rounding left it; a hairline is
+                # not a corner, and stays
+                bits = [b for b in _polys(off) if b.area >= 0.02 and not b.buffer(-0.02).is_empty]
+                if beside is not None:
+                    bits = [b for b in bits if b.distance(beside) < 0.05]
+                off = unary_union(bits) if bits else Polygon()
+            if not off.is_empty and self.keep_tree is not None:
+                stands = self._near(self.keep_tree, self.keep, off)
+                if stands:
+                    off = off.difference(unary_union(stands).buffer(1.0, quad_segs=2))
+            rest = block if off.is_empty else block.difference(off)
+            for part in _polys(rest):
+                if part.area >= SMALL_HOLE or part.intersects(edge):
+                    out.append(part)
+        return out
+
+    def make_blocks(self, rect, decked=(), stubs=(), say=None) -> None:
+        """Work out the blocks of the whole map. rect: (x0, n0, x1, n1), everything that is
+        built. decked: the numbers of the edges that are carried on a deck and so leave the
+        ground under them as it is. stubs: strips of road on the ground along those edges, where
+        a bridge's own line leaves a junction before its deck begins (decks.Decks.stubs)."""
+        import time
+
+        from ground import KERB_RUN
+
+        say = say or (lambda _text: None)
+        t = time.time()
+        left_out = set(decked)
+        drive, ped = self._strips(left_out)
+        self.low_strips = drive + ped
+        self.low_strip_tree = STRtree(self.low_strips) if self.low_strips else None
+        x0, n0, x1, n1 = rect
+        whole = box(x0 - 8.0, n0 - 8.0, x1 + 8.0, n1 + 8.0)
+        road = unary_union(drive + list(stubs)) if drive or len(stubs) else Polygon()
+        blocks = self._round(_polys(whole.difference(road)), whole)
+        blocks = [p for g in on_grain(blocks) for p in _polys(g) if p.area >= 0.5]
+        say("blocks: %d between the roads in %.0f s" % (len(blocks), time.time() - t))
+        t = time.time()
+        ped_tree = STRtree(ped) if ped else None
+        low, parent, cut = [], [], set()
+        for k, block in enumerate(blocks):
+            near = self._near(ped_tree, ped, block)
+            if not near:
+                low.append(block)
+                parent.append(k)
+                continue
+            paved = unary_union(near)
+            pieces = self._round(_polys(block.difference(paved)), whole, beside=paved)
+            cut.add(k)
+            for g in on_grain(pieces) if pieces else []:
+                for piece in _polys(g):
+                    if piece.area >= 0.5:
+                        low.append(piece)
+                        parent.append(k)
+        self.road_blocks, self.low_blocks, self.low_parent, self.cut = blocks, low, parent, cut
+        arr = np.array(low, dtype=object)
+        # the kerb's inner line, and the line buildings are kept behind: worked out for each
+        # block whole, so that every tile that sees the block sees the same lines
+        self.inside_kerb = list(on_grain(shapely.buffer(arr, -KERB_RUN, join_style="mitre", mitre_limit=2.0))) \
+            if len(low) else []
+        self.inside_gap = list(shapely.buffer(arr, -BUILDING_GAP, quad_segs=2)) if len(low) else []
+        self.road_tree = STRtree(blocks) if blocks else None
+        self.low_tree = STRtree(low) if low else None
+        say("blocks: %d once the pedestrianised streets are cut from them, in %.0f s" % (len(low), time.time() - t))
+
+    def blocks_state(self) -> dict:
+        """What make_blocks() worked out, to keep between runs."""
+        return {k: getattr(self, k) for k in ("road_blocks", "low_blocks", "low_parent", "cut", "inside_kerb",
+                                              "inside_gap", "low_strips")}
+
+    def set_blocks(self, state: dict) -> None:
+        for k, v in state.items():
+            setattr(self, k, v)
+        self.road_tree = STRtree(self.road_blocks) if self.road_blocks else None
+        self.low_tree = STRtree(self.low_blocks) if self.low_blocks else None
+        self.low_strip_tree = STRtree(self.low_strips) if self.low_strips else None
+
+    def window(self, rect) -> dict:
+        """What a tile needs of the blocks. rect: (x0, n0, x1, n1). Returns the blocks left
+        standing between the carriageways ("road_blocks"), those of them a pedestrianised
+        street was cut from ("cut_blocks"), the blocks left between everything at road level
+        ("low_blocks") with the kerb's inner line of each ("inside_kerb"), and the window
+        itself, which is rect with WINDOW_MARGIN added all round. What is not in a block is
+        road, or road-level paving. The blocks are whole: they are not cut off at the window."""
+        x0, n0, x1, n1 = rect
+        m = WINDOW_MARGIN
+        window = box(x0 - m, n0 - m, x1 + m, n1 + m)
+        rk = sorted(int(k) for k in self.road_tree.query(window, predicate="intersects")) if self.road_tree else []
+        lk = sorted(int(k) for k in self.low_tree.query(window, predicate="intersects")) if self.low_tree else []
+        return {"window": window,
+                "road_blocks": [self.road_blocks[k] for k in rk],
+                "cut_blocks": [self.road_blocks[k] for k in rk if k in self.cut],
+                "low_blocks": [self.low_blocks[k] for k in lk],
+                "inside_kerb": [self.inside_kerb[k] for k in lk]}
+
+    def kept_clear_of_roads(self, shape) -> list:
+        """The blocks that touch a shape, each drawn in by the gap buildings keep from the road."""
+        if self.low_tree is None:
+            return []
+        out = []
+        for k in sorted(int(k) for k in self.low_tree.query(shape, predicate="intersects")):
+            g = self.inside_gap[k]
+            if not g.is_empty:
+                out.append(g)
+        return out
 
 
 FOOT_PASSAGE_HALF = 1.1
@@ -526,9 +758,8 @@ CROSSING_KIND = {"traffic_signals": "signal", "marked": "zebra", "zebra": "zebra
                  "uncontrolled": "zebra", "unmarked": "unmarked", "informal": "unmarked", "no": ""}
 
 
-def crossings(data: osm_mod.OsmData, edges):
+def crossings(data: osm_mod.OsmData, edges, rect):
     """Crossing nodes that sit on a drive edge, with the edge they belong to."""
-    rect = box(RECT_X[0], RECT_NN[0], RECT_X[1], RECT_NN[1])
     drive = [e for e in edges if e.kind == "drive"]
     tree = STRtree([e.line for e in drive])
     out = []
@@ -551,15 +782,78 @@ def crossings(data: osm_mod.OsmData, edges):
     return out
 
 
-def build(data: osm_mod.OsmData, footprints) -> RoadNet:
-    nodes, edges, way_edges, osm_to_node = build_graph(data)
-    b_union = unary_union([p for p in footprints if p.area >= 12.0])
-    ped_union = unary_union(data.ped_areas) if data.ped_areas else None
-    clamps = assign_widths(edges, footprints, ped_union)
-    road, ped_level, low = build_surfaces(nodes, edges, b_union, ped_union)
+def fill_lanes(edges) -> None:
+    """Lane counts for the edges the map does not give one for."""
+    for e in edges:
+        if e.kind == "foot":
+            e.lanes = 0
+        elif not e.lanes:
+            if e.oneway != 0:
+                e.lanes = 2 if e.width >= 6.4 else 1
+            else:
+                e.lanes = 2 if e.width >= 5.4 else 1
+
+
+class Lookup:
+    """The road network, found quickly by place: what a tile needs of it to lay its paint,
+    its parked vehicles and its street names."""
+
+    def __init__(self, net: RoadNet, node_tags: dict | None = None):
+        self.net = net
+        self.nodes = net.nodes
+        self.edges = net.edges
+        self.node_tags = node_tags or {}
+        self.edge_tree = STRtree([e.line for e in net.edges]) if net.edges else None
+        self.halves = [e for e in net.edges if e.kind == "drive" and e.pair >= 0]
+        self.half_tree = STRtree([e.line for e in self.halves]) if self.halves else None
+        self.marked = [c for c in net.crossings if c["kind"] in ("zebra", "signal")]
+        self.marked_tree = STRtree([Point(c["x"], c["n"]) for c in self.marked]) if self.marked else None
+        self.cross_by_edge = {}
+        for c in net.crossings:
+            self.cross_by_edge.setdefault(c["edge"], []).append(c)
+        self.carriage_deg = [sum(1 for i in nd.edges if net.edges[i].kind in ("drive", "ped")) for nd in net.nodes]
+
+    def edges_near(self, rect, margin: float = 0.0) -> list:
+        """The edges that come within `margin` of a rectangle (x0, n0, x1, n1), lowest number first."""
+        if self.edge_tree is None:
+            return []
+        x0, n0, x1, n1 = rect
+        found = self.edge_tree.query(box(x0 - margin, n0 - margin, x1 + margin, n1 + margin), predicate="intersects")
+        return [self.edges[int(k)] for k in sorted(int(k) for k in found)]
+
+    def crossings_near(self, rect, margin: float = 0.0) -> list:
+        if self.marked_tree is None:
+            return []
+        x0, n0, x1, n1 = rect
+        found = self.marked_tree.query(box(x0 - margin, n0 - margin, x1 + margin, n1 + margin), predicate="intersects")
+        return [self.marked[int(k)] for k in sorted(int(k) for k in found)]
+
+    def marked_near_point(self, x: float, n: float, reach: float) -> bool:
+        if self.marked_tree is None:
+            return False
+        return len(self.marked_tree.query(Point(x, n).buffer(reach, quad_segs=2), predicate="intersects")) > 0
+
+
+def build(data: osm_mod.OsmData, footprints, rect, log=None) -> RoadNet:
+    """rect: (x0, n0, x1, n1), the part of the plan frame that roads are built in."""
+    import time
+
+    say = log or (lambda _text: None)
+    t = time.time()
+    rect = box(*rect)
+    nodes, edges, way_edges, osm_to_node = build_graph(data, rect)
+    say("roads: graph of %d nodes and %d edges in %.1f s" % (len(nodes), len(edges), time.time() - t))
+    t = time.time()
+    near = [p for p in footprints if p.area >= 12.0 and p.intersects(rect)]
+    clamps = assign_widths(edges, footprints)
+    fill_lanes(edges)
+    say("roads: widths in %.1f s" % (time.time() - t))
+    t = time.time()
+    surfaces = Surfaces(nodes, edges, near, [p for p in data.ped_areas if p.intersects(rect)])
+    say("roads: %d strips of road ready in %.1f s" % (len(surfaces.drive) + len(surfaces.ped), time.time() - t))
     restr, skipped = turn_restrictions(data, nodes, edges, way_edges, osm_to_node)
     if skipped:
-        clamps.append({"note": "%d turn restriction relations are not in roads.json" % sum(skipped.values()),
+        clamps.append({"note": "%d turn restriction relations are not in the road data" % sum(skipped.values()),
                        "reasons": skipped})
-    cross = crossings(data, edges)
-    return RoadNet(nodes, edges, restr, cross, road, ped_level, low, clamps, way_edges, osm_to_node)
+    cross = crossings(data, edges, rect)
+    return RoadNet(nodes, edges, restr, cross, surfaces, clamps, way_edges, osm_to_node)

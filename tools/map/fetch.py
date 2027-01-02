@@ -1,30 +1,22 @@
 #!/usr/bin/env python3
-"""Fetch the raw map data once and keep it in map_data/raw/.
+"""Fetch the raw map data once and keep it in map_data/cache/, which is not versioned.
 
-  OSM    one bounding-box call to the OpenStreetMap API          -> soho_osm.xml
-  LiDAR  Environment Agency 1 m composite DSM and DTM by WCS      -> lidar_dsm_1m.tif, lidar_dtm_1m.tif
-         or, when that is refused, the whole 5 km tiles          -> map_data/cache/lidar_tiles/*.zip
+  Streets and buildings   OpenStreetMap: the Greater London extract kept by OpenStreetMap
+                          France, one file of about 150 MB        -> map_data/cache/osm/
+  Ground and roof heights the Environment Agency's 1 m LiDAR composite of 2022, terrain
+                          model and last-return surface model: every whole 5 km tile the
+                          map touches, about 70 MB each           -> map_data/cache/lidar_tiles/
 
-Nothing is downloaded twice: a file that is already there is left alone.
-The LiDAR is asked for in two ways. First the cut-to-size way, by WCS, which
-is a few megabytes: one GetCapabilities per model (cached), one GetCoverage
-per model, a long wait and at most two retries when it says 429. That
-service rate-limits hard and has so far refused every request made for this
-map. So when it does, the whole tiles are taken instead from the survey
-download service, the same zips its web page hands out: two tiles for each
-model, about 70 MB apiece, one request each with a pause between. They go
-into map_data/cache/lidar_tiles/, which is not versioned, and crop_lidar.py
-then cuts them down to the two small files.
+Nothing is downloaded twice: a file that is already there, whole, is left alone. The
+tiles are the same zips the survey's download page hands out, one request each with a
+pause between. The survey also has a service that cuts a rectangle to size; it has
+refused every request made for this map, so it is not asked.
 
-A refusal either way is written down, and for the next 24 hours that way is
-not tried again unless --force-lidar is given. If DSM and DTM rasters were
-put into map_data/raw/ by hand (a TQ28SE tile, zipped or not) nothing is
-asked for at all. Without LiDAR the build falls back to floor counts and
-flat ground, and picks the LiDAR up automatically the next time the files
-exist.
+Every download is written down in map_data/raw/sources.json with its address, the time
+in UTC, its size and its sha256. That file is versioned; the downloads are not.
 
-Every download, refusal and hand-supplied file is logged in
-map_data/raw/sources.json with its URL, UTC time, size and sha256.
+    python3 tools/map/fetch.py            # whatever is missing
+    python3 tools/map/fetch.py --list     # what the map needs and what is there
 """
 from __future__ import annotations
 
@@ -40,43 +32,31 @@ import zipfile
 from datetime import datetime, timezone
 from pathlib import Path
 
+import common
+
 ROOT = Path(__file__).resolve().parents[2]
 RAW = ROOT / "map_data" / "raw"
 CACHE = ROOT / "map_data" / "cache"
 SOURCES = RAW / "sources.json"
 
-USER_AGENT = "soho-map-build/0.1 (one-off prototype data fetch)"
+USER_AGENT = "map-build/0.2 (one-off data fetch for a map build)"
 
-OSM_BBOX = (-0.1425, 51.5095, -0.1280, 51.5170)  # west, south, east, north
-OSM_URL = "https://api.openstreetmap.org/api/0.6/map?bbox=%s,%s,%s,%s" % OSM_BBOX
+# The streets. OpenStreetMap France cuts an extract of Greater London from the planet every
+# day; beside it are its md5 and the time its data is of.
+OSM_URL = "https://download.openstreetmap.fr/extracts/europe/united_kingdom/england/greater_london.osm.pbf"
+OSM_STATE_URL = "https://download.openstreetmap.fr/extracts/europe/united_kingdom/england/greater_london.state.txt"
+OSM_PAGE = "https://download.openstreetmap.fr/extracts/europe/united_kingdom/england/"
 
-# British National Grid rectangle for the LiDAR request (metres).
-LIDAR_E = (528960, 530020)
-LIDAR_N = (180480, 181480)
-LIDAR = {
-    "dsm": {
-        "file": "lidar_dsm_1m.tif",
-        "url": "https://environment.data.gov.uk/spatialdata/"
-               "lidar-composite-digital-surface-model-last-return-dsm-1m/wcs",
-        "title": "Environment Agency LIDAR Composite Last Return DSM 1 m",
-    },
-    "dtm": {
-        "file": "lidar_dtm_1m.tif",
-        "url": "https://environment.data.gov.uk/spatialdata/"
-               "lidar-composite-digital-terrain-model-dtm-1m/wcs",
-        "title": "Environment Agency LIDAR Composite DTM 1 m",
-    },
-}
-
-
-# Whole tiles, as the survey download page hands them out. The address names the
-# kilometre square at a tile's south-west corner (TQ2580 for tile TQ28se) and the answer
-# is that tile's zip, e.g. lidar_composite_dtm-2022-1-TQ28se.zip. 2022 is the newest
-# composite the service holds for these squares.
+# The heights. Whole tiles, as the survey download page hands them out. The address names the
+# kilometre square at a tile's south-west corner (TQ2580 for tile TQ28se) and the answer is
+# that tile's zip, e.g. lidar_composite_dtm-2022-1-TQ28se.zip. 2022 is the newest composite
+# the service holds for these squares.
 TILE_URL = "https://environment.data.gov.uk/tiles/collections/survey/%s/%d/1/%s?subscription-key=public"
 TILE_PAGE = "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey"
 TILE_YEAR = 2022
 TILE_COLLECTION = {"dsm": "lidar_composite_last_return_dsm", "dtm": "lidar_composite_dtm"}
+TILE_TITLE = {"dsm": "Environment Agency LIDAR Composite Last Return DSM 1 m",
+              "dtm": "Environment Agency LIDAR Composite DTM 1 m"}
 TILE_DIR = CACHE / "lidar_tiles"
 TILE_SIZE = 5000
 
@@ -89,8 +69,8 @@ def utc_now() -> str:
     return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
-def sha256_of(path: Path) -> str:
-    h = hashlib.sha256()
+def digest_of(path: Path, kind: str = "sha256") -> str:
+    h = hashlib.new(kind)
     with open(path, "rb") as f:
         for block in iter(lambda: f.read(1 << 20), b""):
             h.update(block)
@@ -103,86 +83,102 @@ def load_sources() -> dict:
     return {}
 
 
-def record(key: str, path: Path, url: str, title: str, licence: str, when: str | None = None) -> None:
-    src = load_sources()
-    src[key] = {
-        "file": path.name,
-        "title": title,
-        "url": url,
-        "licence": licence,
-        "downloaded_utc": when or utc_now(),
-        "bytes": path.stat().st_size,
-        "sha256": sha256_of(path),
-    }
+def save_sources(src: dict) -> None:
+    RAW.mkdir(parents=True, exist_ok=True)
     SOURCES.write_text(json.dumps(src, indent=2) + "\n")
 
 
-def note_refusal(kind: str, status: int, way: str = "wcs") -> None:
-    src = load_sources()
-    entry = {"model": kind, "utc": utc_now(), "http_status": status}
-    if way != "wcs":
-        entry["way"] = way
-    src.setdefault("lidar_refusals", []).append(entry)
-    SOURCES.write_text(json.dumps(src, indent=2) + "\n")
-
-
-def hours_since_last_refusal(way: str = "wcs") -> float | None:
-    """Hours since the service last refused a request made this way: "wcs" or "tiles"."""
-    times = [r.get("utc", "") for r in load_sources().get("lidar_refusals", []) if r.get("way", "wcs") == way]
-    best = None
-    for t in times:
-        try:
-            when = datetime.strptime(t[:19], "%Y-%m-%dT%H:%M:%S").replace(tzinfo=timezone.utc)
-        except ValueError:
-            continue
-        age = (datetime.now(timezone.utc) - when).total_seconds() / 3600.0
-        best = age if best is None else min(best, age)
-    return best
-
-
-def supplied_by_hand(kind: str) -> list[Path]:
-    """DSM or DTM rasters (or zips of them) that someone put into map_data/raw/."""
-    out = []
-    for pattern in ("*", "*/*"):
-        for p in sorted(RAW.glob(pattern)):
-            if p.is_file() and p.suffix.lower() in (".tif", ".tiff", ".asc", ".zip") and kind in p.name.lower() \
-                    and p.name != LIDAR[kind]["file"]:
-                out.append(p)
-    return out
-
-
-def record_supplied(paths: list[Path]) -> None:
-    src = load_sources()
-    changed = False
-    for p in paths:
-        key = "lidar_supplied_" + p.name
-        if key in src and src[key].get("bytes") == p.stat().st_size:
-            continue
-        src[key] = {
-            "file": str(p.relative_to(RAW)),
-            "title": "Environment Agency LIDAR composite tile, supplied by hand",
-            "url": "https://environment.data.gov.uk/DefraDataDownload/?Mode=survey",
-            "licence": "OGL v3.0",
-            "file_time_utc": datetime.fromtimestamp(p.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            "bytes": p.stat().st_size,
-            "sha256": sha256_of(p),
-        }
-        changed = True
-    if changed:
-        SOURCES.write_text(json.dumps(src, indent=2) + "\n")
-
-
-def http_get(url: str, timeout: float = 300.0) -> tuple[int, bytes, str]:
-    """Returns (status, body, content_type). Never raises for HTTP errors."""
+def download(url: str, part: Path, timeout: float = 180.0) -> tuple[int, str, str]:
+    """One request, written to `part`. Returns (bytes written, the name the download offers,
+    what went wrong); nothing is left behind unless it arrived whole."""
+    part.parent.mkdir(parents=True, exist_ok=True)
     req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
     try:
         with urllib.request.urlopen(req, timeout=timeout) as resp:
-            return resp.status, resp.read(), resp.headers.get("Content-Type", "")
+            offered = resp.headers.get("Content-Disposition", "")
+            expected = int(resp.headers.get("Content-Length") or 0)
+            size = 0
+            with open(part, "wb") as out:
+                for block in iter(lambda: resp.read(1 << 20), b""):
+                    out.write(block)
+                    size += len(block)
     except urllib.error.HTTPError as e:
-        return e.code, e.read(), e.headers.get("Content-Type", "") if e.headers else ""
+        part.unlink(missing_ok=True)
+        return 0, "", "HTTP %d %s" % (e.code, re.sub(r"\s+", " ", e.read()[:200].decode("utf-8", "replace")))
     except (urllib.error.URLError, TimeoutError, OSError) as e:
-        return 0, str(e).encode(), ""
+        part.unlink(missing_ok=True)
+        return 0, "", str(e)
+    if expected and size != expected:
+        part.unlink(missing_ok=True)
+        return 0, "", "%d bytes arrived of %d" % (size, expected)
+    return size, offered, ""
 
+
+def small_text(url: str) -> str:
+    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
+    try:
+        with urllib.request.urlopen(req, timeout=60.0) as resp:
+            return resp.read(4096).decode("utf-8", "replace")
+    except (urllib.error.URLError, TimeoutError, OSError):
+        return ""
+
+
+# ---- the streets ----------------------------------------------------------------------------
+
+def osm_on_disk() -> bool:
+    rec = load_sources().get("osm_extract", {})
+    path = common.OSM_EXTRACT
+    return path.is_file() and path.stat().st_size > 0 and path.stat().st_size == rec.get("bytes")
+
+
+def fetch_osm() -> bool:
+    dest = common.OSM_EXTRACT
+    if osm_on_disk():
+        log("streets: already have %s (%.0f MB)" % (dest.name, dest.stat().st_size / 1048576.0))
+        return True
+    if not dest.is_file() or dest.stat().st_size == 0:
+        log("streets: downloading " + OSM_URL)
+        part = dest.with_name(dest.name + ".part")
+        size, _offered, wrong = download(OSM_URL, part, timeout=600.0)
+        if wrong:
+            log("streets: the extract did not arrive (%s)" % wrong)
+            return False
+        stated = small_text(OSM_URL + ".md5").split()
+        if stated and re.fullmatch(r"[0-9a-f]{32}", stated[0]) and stated[0] != digest_of(part, "md5"):
+            log("streets: the extract is not the file its md5 describes; not kept")
+            part.unlink(missing_ok=True)
+            return False
+        part.replace(dest)
+    # The time the data is of: the extract's own state file, kept beside it.
+    state_path = dest.with_name("greater_london.state.txt")
+    if not state_path.is_file():
+        text = small_text(OSM_STATE_URL)
+        if "timestamp=" in text:
+            state_path.write_text(text)
+    stamp = ""
+    if state_path.is_file():
+        found = re.search(r"timestamp=([0-9TZ:\\-]+)", state_path.read_text())
+        stamp = found.group(1).replace("\\", "") if found else ""
+    src = load_sources()
+    src["osm_extract"] = {
+        "file": dest.name,
+        "title": "OpenStreetMap data, the Greater London extract kept by OpenStreetMap France",
+        "url": OSM_URL,
+        "page": OSM_PAGE,
+        "licence": "ODbL 1.0, (c) OpenStreetMap contributors",
+        "data_of_utc": stamp,
+        "downloaded_utc": datetime.fromtimestamp(dest.stat().st_mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "bytes": dest.stat().st_size,
+        "md5": digest_of(dest, "md5"),
+        "sha256": digest_of(dest),
+        "kept_in": "map_data/cache/osm/ (not versioned)",
+    }
+    save_sources(src)
+    log("streets: %s, %.0f MB, data of %s" % (dest.name, dest.stat().st_size / 1048576.0, stamp or "an unknown time"))
+    return True
+
+
+# ---- the heights ----------------------------------------------------------------------------
 
 def km_square(east: int, north: int) -> str:
     """Ordnance Survey name of the kilometre square whose south-west corner this is: TQ2580."""
@@ -193,11 +189,15 @@ def km_square(east: int, north: int) -> str:
     return "%s%s%02d%02d" % (letters[first], letters[second], east % 100000 // 1000, north % 100000 // 1000)
 
 
-def tile_corners() -> list[tuple[int, int]]:
-    """South-west corners of the 5 km tiles the map rectangle touches, west to east."""
+def tile_corners(area: common.Area) -> list[tuple[int, int]]:
+    """South-west corners of the 5 km tiles the map touches, with the strip round it that
+    the build looks at, west to east."""
+    x0, n0, x1, n1 = area.full_rect()
+    e0, e1 = x0 + common.ORIGIN_E - common.MARGIN, x1 + common.ORIGIN_E + common.MARGIN
+    s0, s1 = n0 + common.ORIGIN_N - common.MARGIN, n1 + common.ORIGIN_N + common.MARGIN
     return [(e, n)
-            for e in range(LIDAR_E[0] // TILE_SIZE * TILE_SIZE, LIDAR_E[1], TILE_SIZE)
-            for n in range(LIDAR_N[0] // TILE_SIZE * TILE_SIZE, LIDAR_N[1], TILE_SIZE)]
+            for e in range(int(e0) // TILE_SIZE * TILE_SIZE, int(e1) + 1, TILE_SIZE)
+            for n in range(int(s0) // TILE_SIZE * TILE_SIZE, int(s1) + 1, TILE_SIZE)]
 
 
 def tile_on_disk(kind: str, square: str) -> Path | None:
@@ -221,214 +221,79 @@ def fetch_tile(kind: str, corner: tuple[int, int]) -> bool:
     """One request for one whole tile, written to map_data/cache/lidar_tiles/."""
     square = km_square(*corner)
     url = TILE_URL % (TILE_COLLECTION[kind], TILE_YEAR, square)
-    log("LiDAR %s: downloading the whole tile at %s" % (kind, square))
-    TILE_DIR.mkdir(parents=True, exist_ok=True)
+    log("heights, %s: downloading the whole tile at %s" % (kind, square))
     part = TILE_DIR / ("%s-%s.part" % (kind, square))
-    req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT})
-    try:
-        with urllib.request.urlopen(req, timeout=180.0) as resp:
-            name = attachment_name(resp.headers.get("Content-Disposition", "")) \
-                or "%s-%d-1-%s.zip" % (TILE_COLLECTION[kind], TILE_YEAR, square)
-            expected = int(resp.headers.get("Content-Length") or 0)
-            size = 0
-            with open(part, "wb") as out:
-                for block in iter(lambda: resp.read(1 << 20), b""):
-                    out.write(block)
-                    size += len(block)
-    except urllib.error.HTTPError as e:
-        snippet = re.sub(r"\s+", " ", e.read()[:200].decode("utf-8", "replace"))
-        log("LiDAR %s: tile %s refused (HTTP %d) %s" % (kind, square, e.code, snippet))
-        note_refusal(kind, e.code, "tiles")
+    size, offered, wrong = download(url, part)
+    if wrong:
+        log("heights, %s: tile %s did not arrive (%s)" % (kind, square, wrong))
         return False
-    except (urllib.error.URLError, TimeoutError, OSError) as e:
-        log("LiDAR %s: tile %s did not arrive (%s)" % (kind, square, e))
+    if not zipfile.is_zipfile(part):
+        log("heights, %s: tile %s is not a zip (%d bytes); not kept" % (kind, square, size))
         part.unlink(missing_ok=True)
         return False
-    if (expected and size != expected) or not zipfile.is_zipfile(part):
-        log("LiDAR %s: tile %s came back incomplete or is not a zip (%d bytes)" % (kind, square, size))
-        part.unlink(missing_ok=True)
-        return False
+    name = attachment_name(offered) or "%s-%d-1-%s.zip" % (TILE_COLLECTION[kind], TILE_YEAR, square)
     dest = TILE_DIR / name
     part.replace(dest)
     src = load_sources()
     src.setdefault("lidar_tiles", {})[name] = {
         "model": kind,
         "square": square,
-        "title": "%s, %d composite, whole 5 km tile" % (LIDAR[kind]["title"], TILE_YEAR),
+        "title": "%s, %d composite, whole 5 km tile" % (TILE_TITLE[kind], TILE_YEAR),
         "url": url,
         "page": TILE_PAGE,
         "licence": "OGL v3.0",
         "downloaded_utc": utc_now(),
         "bytes": size,
-        "sha256": sha256_of(dest),
+        "sha256": digest_of(dest),
         "kept_in": "map_data/cache/lidar_tiles/ (not versioned)",
     }
-    SOURCES.write_text(json.dumps(src, indent=2) + "\n")
-    log("LiDAR %s: saved %s (%.1f MB)" % (kind, name, size / 1048576.0))
+    save_sources(src)
+    log("heights, %s: saved %s (%.1f MB)" % (kind, name, size / 1048576.0))
     return True
 
 
-def fetch_tiles(kinds: list[str], pause: float) -> bool:
-    """Every whole tile the map touches, for these models. Stops at the first that fails."""
+def fetch_tiles(area: common.Area, pause: float) -> bool:
+    """Every whole tile the map touches, both models. Gives up after three that fail."""
     asked = False
-    for kind in kinds:
-        for corner in tile_corners():
+    failed = 0
+    for corner in tile_corners(area):
+        for kind in ("dtm", "dsm"):
             if tile_on_disk(kind, km_square(*corner)) is not None:
                 continue
             if asked:
                 time.sleep(pause)
             asked = True
             if not fetch_tile(kind, corner):
-                return False
-    return True
-
-
-def fetch_osm() -> bool:
-    dest = RAW / "soho_osm.xml"
-    if dest.exists() and dest.stat().st_size > 0:
-        log("OSM: already have %s (%d bytes)" % (dest.name, dest.stat().st_size))
-        if "osm" not in load_sources():
-            record("osm", dest, OSM_URL, "OpenStreetMap API 0.6 map call", "ODbL 1.0")
-        return True
-    log("OSM: downloading " + OSM_URL)
-    status, body, _ctype = http_get(OSM_URL)
-    if status != 200 or not body.lstrip().startswith(b"<?xml") or b"</osm>" not in body[-200:]:
-        log("OSM: download failed (HTTP %d, %d bytes)" % (status, len(body)))
-        return False
-    dest.write_bytes(body)
-    record("osm", dest, OSM_URL, "OpenStreetMap API 0.6 map call", "ODbL 1.0")
-    log("OSM: saved %d bytes" % len(body))
-    return True
-
-
-def coverage_id(kind: str, pause: float) -> str | None:
-    """One GetCapabilities per model, cached so reruns do not ask again."""
-    info = LIDAR[kind]
-    cached = CACHE / ("wcs_%s_capabilities.xml" % kind)
-    if cached.exists():
-        text = cached.read_text(errors="replace")
-    else:
-        time.sleep(pause)
-        url = info["url"] + "?service=WCS&version=2.0.1&request=GetCapabilities"
-        status, body, _ctype = http_get(url, timeout=120)
-        if status != 200:
-            log("LiDAR %s: GetCapabilities refused (HTTP %d)" % (kind, status))
-            return None
-        text = body.decode("utf-8", "replace")
-        CACHE.mkdir(parents=True, exist_ok=True)
-        cached.write_text(text)
-    ids = re.findall(r"<wcs:CoverageId>([^<]+)</wcs:CoverageId>", text)
-    for cid in ids:
-        if "Elevation" in cid:
-            return cid
-    for cid in ids:
-        if "Hillshade" not in cid:
-            return cid
-    log("LiDAR %s: no elevation coverage listed" % kind)
-    return None
-
-
-def fetch_lidar(kind: str, initial_wait: float, retries: int, waits: list[float], pause: float) -> bool:
-    info = LIDAR[kind]
-    dest = RAW / info["file"]
-    if dest.exists() and dest.stat().st_size > 0:
-        log("LiDAR %s: already have %s" % (kind, dest.name))
-        if ("lidar_" + kind) not in load_sources():
-            record("lidar_" + kind, dest, info["url"], info["title"], "OGL v3.0")
-        return True
-    cid = coverage_id(kind, pause)
-    if cid is None:
-        return False
-    url = (info["url"] + "?service=WCS&version=2.0.1&request=GetCoverage&coverageId=" + cid
-           + "&format=image/tiff&subset=E(%d,%d)&subset=N(%d,%d)" % (LIDAR_E + LIDAR_N))
-    if initial_wait > 0:
-        log("LiDAR %s: waiting %.0f s before asking" % (kind, initial_wait))
-        time.sleep(initial_wait)
-    attempt = 0
-    while True:
-        log("LiDAR %s: GetCoverage (attempt %d)" % (kind, attempt + 1))
-        status, body, ctype = http_get(url)
-        if status == 200 and body[:4] in (b"II*\x00", b"MM\x00*"):
-            dest.write_bytes(body)
-            record("lidar_" + kind, dest, url, info["title"], "OGL v3.0")
-            log("LiDAR %s: saved %d bytes" % (kind, len(body)))
-            return True
-        snippet = re.sub(r"\s+", " ", body[:200].decode("utf-8", "replace"))
-        log("LiDAR %s: refused (HTTP %d, %s) %s" % (kind, status, ctype, snippet))
-        note_refusal(kind, status)
-        if attempt >= retries:
-            return False
-        wait = waits[min(attempt, len(waits) - 1)]
-        log("LiDAR %s: waiting %.0f s before retry %d of %d" % (kind, wait, attempt + 1, retries))
-        time.sleep(wait)
-        attempt += 1
+                failed += 1
+                if failed >= 3:
+                    log("heights: three tiles failed; stopping")
+                    return False
+                time.sleep(max(pause, 60.0))
+    return failed == 0
 
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--skip-lidar", action="store_true", help="only fetch OSM")
-    ap.add_argument("--retries", type=int, default=2, help="retries per LiDAR model after a refusal (default 2)")
-    ap.add_argument("--initial-wait", type=float, default=0.0, help="seconds to wait before the first LiDAR request")
-    ap.add_argument("--waits", type=str, default="75,240", help="seconds to wait before each retry")
-    ap.add_argument("--pause", type=float, default=20.0, help="seconds between separate requests to the LiDAR service")
-    ap.add_argument("--force-lidar", action="store_true",
-                    help="ask the LiDAR service even if it refused within the last 24 hours")
+    ap.add_argument("--area", type=str, default="", help="i0:i1,j0:j1[,ring] in tiles, as for build.py; the whole map if not given")
+    ap.add_argument("--pause", type=float, default=12.0, help="seconds between requests to the survey's download service")
+    ap.add_argument("--list", action="store_true", help="say what the map needs and what is there; download nothing")
     args = ap.parse_args()
+    area = common.parse_area(args.area) if args.area else common.LONDON
 
-    RAW.mkdir(parents=True, exist_ok=True)
-    ok_osm = fetch_osm()
-    if not ok_osm:
-        log("no OSM data: the build cannot run without it")
+    if args.list:
+        log("streets: %s %s" % (common.OSM_EXTRACT.name, "is there" if osm_on_disk() else "is missing"))
+        for corner in tile_corners(area):
+            for kind in ("dtm", "dsm"):
+                path = tile_on_disk(kind, km_square(*corner))
+                log("heights, %s: %s %s" % (kind, km_square(*corner), "is there as " + path.name if path else "is missing"))
+        return 0
+    if not fetch_osm():
+        log("no street data: the build cannot run without it")
         return 2
-    if args.skip_lidar:
-        return 0
-    by_hand = {k: supplied_by_hand(k) for k in LIDAR}
-    if by_hand["dsm"] and by_hand["dtm"]:
-        record_supplied(by_hand["dsm"] + by_hand["dtm"])
-        log("LiDAR: using the rasters already in map_data/raw/ (%s)"
-            % ", ".join(p.name for p in by_hand["dsm"] + by_hand["dtm"]))
-        return 0
-    have_both = all((RAW / LIDAR[k]["file"]).exists() and (RAW / LIDAR[k]["file"]).stat().st_size > 0 for k in LIDAR)
-    if have_both:
-        log("LiDAR: already have %s" % " and ".join(LIDAR[k]["file"] for k in LIDAR))
-        return 0
-    missing = [k for k in LIDAR if not (RAW / LIDAR[k]["file"]).exists()]
-    squares = [km_square(*c) for c in tile_corners()]
-    if all(tile_on_disk(k, sq) is not None for k in missing for sq in squares):
-        log("LiDAR: the whole tiles are already in map_data/cache/lidar_tiles/")
-        return 0
-
-    # The cut-to-size way first: it asks the service for megabytes, not hundreds of them.
-    age = hours_since_last_refusal("wcs")
-    if age is not None and age < 24.0 and not args.force_lidar:
-        log("LiDAR: the cut-to-size service refused %.1f hours ago, not asking it again yet "
-            "(--force-lidar to override)" % age)
-    else:
-        waits = [float(w) for w in args.waits.split(",") if w.strip()]
-        ok_dsm = fetch_lidar("dsm", args.initial_wait, args.retries, waits, args.pause)
-        ok_dtm = False
-        if ok_dsm:
-            if not (RAW / LIDAR["dtm"]["file"]).exists():
-                time.sleep(args.pause)
-            ok_dtm = fetch_lidar("dtm", 0.0, args.retries, waits, args.pause)
-        else:
-            log("LiDAR dtm: not asked, because the DSM was refused (staying gentle with the service)")
-        if ok_dsm and ok_dtm:
-            log("LiDAR: both models saved")
-            return 0
-        missing = [k for k in LIDAR if not (RAW / LIDAR[k]["file"]).exists()]
-        time.sleep(args.pause)
-
-    # Then the whole tiles.
-    age = hours_since_last_refusal("tiles")
-    if age is not None and age < 24.0 and not args.force_lidar:
-        log("LiDAR: the tile download refused %.1f hours ago, not asking it again yet "
-            "(--force-lidar to override)" % age)
-    elif fetch_tiles(missing, args.pause):
-        log("LiDAR: the whole tiles are in map_data/cache/lidar_tiles/; crop_lidar.py cuts them to size")
-        return 0
-    log("LiDAR: not available. The build will use floor counts x 3.5 m on flat ground until "
-        "lidar_dsm_1m.tif and lidar_dtm_1m.tif (or a TQ28SE DSM/DTM tile) are in map_data/raw/.")
+    if not fetch_tiles(area, args.pause):
+        log("the survey tiles are not all there: the build cannot run without them")
+        return 2
+    log("everything the map is built from is in map_data/cache/")
     return 0
 
 

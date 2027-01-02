@@ -1,285 +1,271 @@
 # Map data
 
-Everything the game knows about Soho comes from here. The folder is kept apart
+Everything the game knows about London comes from here. The folder is kept apart
 from the game code on purpose: it holds third-party data under its own licences.
 
 | Folder | What | In git |
 | --- | --- | --- |
-| `raw/` | The downloads, untouched, plus `sources.json` (where, when, size, sha256) | yes |
-| `built/` | What the game loads: `soho.scn`, `roads.json`, `places.json`, `atlas.json`, `report.json` | yes |
-| `cache/` | Intermediate arrays, probe results, unpacked LiDAR tiles, self-test output | no |
+| `raw/` | `sources.json`: every download, with its address, the time, its size and its sha256 | yes |
+| `built/` | What the game loads: `map.json`, `roads.bin`, `report.json` and 414 files in `tiles/`, about 125 MB in all | yes |
+| `cache/` | The downloads themselves (about 1.8 GB), the survey unpacked (2.3 GB) and each stage of the build (about 1 GB) | no |
+
+## What it covers
+
+A rectangle of central London 9.7 km from west to east and 7.2 km from south to
+north, 69.7 km²: British National Grid eastings 525312 to 535040, northings
+177152 to 184320. Hyde Park, Kensington Gardens, Regent's Park and Primrose Hill
+are inside it whole, and so is the Thames from Battersea Bridge to Tower Bridge
+with every road bridge between them. Battersea Park is cut by the southern edge.
+
+It is built in square tiles of 512 m, named by their south-west corner over 512
+(`1033_353` is the tile with Oxford Circus in it), so a tile keeps its name if
+the map grows. 266 tiles can be driven and walked in. A ring two tiles deep
+round them, 148 more, is scenery: buildings and plain ground, so the city does
+not stop where the cordon does. `common.LONDON` in `tools/map/common.py` says
+which tiles are built.
+
+The rectangle is our own, drawn on the grid round the parks and the river. No
+other game's map was looked at, traced or fetched to make it.
 
 ## Sources and licences
 
-**OpenStreetMap** street layout, building outlines, floor counts.
-© OpenStreetMap contributors, Open Database Licence (ODbL) 1.0,
-<https://www.openstreetmap.org/copyright>. `raw/soho_osm.xml` and the data
-derived from it in `built/` are offered under the same licence.
+**OpenStreetMap**: street layout, street names, building outlines, floor
+counts, water, parks, railways. © OpenStreetMap contributors, Open Database
+Licence (ODbL) 1.0, <https://www.openstreetmap.org/copyright>. The data built
+from it in `built/` is offered under the same licence. It is read from the
+Greater London extract that OpenStreetMap France keeps at
+<https://download.openstreetmap.fr/extracts/europe/united_kingdom/england/>,
+one file of about 150 MB.
 
-**Environment Agency LiDAR Composite, 1 m DSM and DTM** building heights and
-ground levels. Open Government Licence v3.0,
+**Environment Agency LIDAR Composite, 1 m, 2022**: ground levels from the
+terrain model (DTM) and roof and bridge heights from the last-return surface
+model (DSM). Open Government Licence v3.0,
 <https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/>.
 "Contains public sector information licensed under the Open Government
-Licence v3.0. © Environment Agency copyright and/or database right."
+Licence v3.0. © Environment Agency copyright and/or database right 2022. All
+rights reserved." The map touches twelve of the survey's 5 km squares: TQ27ne,
+TQ27nw, TQ28ne, TQ28nw, TQ28se, TQ28sw, TQ37ne, TQ37nw, TQ38ne, TQ38nw, TQ38se
+and TQ38sw. That is 24 archives of 60 to 75 MB, 1.6 GB together. The composite
+is stitched from flights made over many years, so some of what it shows is
+older than the rest.
 
 Both must be credited in the game and in `CREDITS.md`.
 No Google Maps, Street View or Google 3D tiles were used at any point.
 
-### Raw files
-
-| File | Source | Downloaded (UTC) | Bytes | sha256 |
-| --- | --- | --- | --- | --- |
-| `raw/soho_osm.xml` | `https://api.openstreetmap.org/api/0.6/map?bbox=-0.1425,51.5095,-0.1280,51.5170` | 2026-12-25T23:26:31Z | 11,794,333 | `71578f08da814f6f345a0d3b1f627988186495466fb9bb2fe22e75faf79087cb` |
-| `raw/lidar_dsm_1m.tif` | EA LIDAR Composite Last Return DSM, 1 m, 2022: tiles TQ28se and TQ38sw cut to E 528960–530020, N 180480–181480 | 2026-12-31T18:35:27Z | 2,915,613 | `4b427ef11551e749dabcdd3789adbfdb0051e9c2fb2917c88e43b08cf6a85642` |
-| `raw/lidar_dtm_1m.tif` | EA LIDAR Composite DTM, 1 m, 2022: the same two tiles, the same rectangle | 2026-12-31T18:35:47Z | 2,342,507 | `cb92de4c535f0502b3e49f9c966f2a167b365025d4b0fc6842e7db4f8d7bc39e` |
-
-The two LiDAR files are cut from these four whole tiles, which are too big for
-git and stay in `cache/lidar_tiles/`:
-
-| Tile | Bytes | sha256 |
-| --- | --- | --- |
-| `lidar_composite_last_return_dsm-2022-1-TQ28se.zip` | 72,675,407 | `975c28f358bb6bfa1665cc71b863130c4502553d3b8c14ff4d7dd117f9c5e296` |
-| `lidar_composite_last_return_dsm-2022-1-TQ38sw.zip` | 70,703,486 | `82ab71c7bd59cd1bd87d9bdbf539db44c235e75b0a40facdaf95ef79e74c8a70` |
-| `lidar_composite_dtm-2022-1-TQ28se.zip` | 66,438,547 | `c2eb56e1954877702f23d55e1235cc82f2577ba2c3ca12b24325a645aeef390c` |
-| `lidar_composite_dtm-2022-1-TQ38sw.zip` | 63,013,968 | `d01e0020ff21433394225ebcba79028b7b568e614ae27774860d86b9841fc303` |
-
-`raw/sources.json` is the machine-readable copy of these tables, with the
-address each tile came from, and is updated by `tools/map/fetch.py` and
-`tools/map/crop_lidar.py`, refusals included.
-
-The 2022 composite is the newest survey published for this square (the
-single-flight National LIDAR Programme tile is from 2020). It is stitched from
-flights made between February 2003 and May 2022, so some of what it shows is
-older than the rest; the tiles' own metadata asks for the credit
-"© Environment Agency copyright and/or database right 2022. All rights reserved."
-
-### Getting the LiDAR
-
-`tools/map/fetch.py` has two ways and tries them in this order:
-
-1. The Environment Agency's coverage service, which would cut out exactly the
-   map rectangle. It has answered "too many requests" every time it was asked
-   (four times, each listed in `raw/sources.json`). It is asked at most once
-   per model and not at all within 24 hours of a refusal.
-2. The whole 5 km tiles that the Defra survey download page hands out, from
-   the address that page itself uses: **LIDAR Composite Last Return DSM** and
-   **LIDAR Composite DTM**, 1 m, 2022, tiles **TQ28se** and **TQ38sw**. The map
-   crosses easting 530000, where one tile stops and the next begins, so both
-   are needed. Four zips of 60 to 70 MB each go into `cache/lidar_tiles/`.
-
-`tools/map/crop_lidar.py` then cuts the tiles down to the map rectangle and
-writes `raw/lidar_dsm_1m.tif` and `raw/lidar_dtm_1m.tif` (2 to 3 MB each),
-noting in `raw/sources.json` which tiles they came from, with size and sha256.
-Those two files are committed, so a fresh checkout builds the same map without
-downloading anything. `raw/.gitignore` keeps everything else in that folder out
-of git.
-
-If neither way works on some machine, fetch the tiles by hand from
-<https://environment.data.gov.uk/survey>: draw a small box round Soho, pick
-**LIDAR Composite Last Return DSM** and then **LIDAR Composite DTM** (newest
-year, 1 m) and take the links that end in **TQ28se** and **TQ38sw**. Put the
-zips (or the `.tif`/`.asc` files inside them) into `map_data/raw/`. File names
-must contain `dsm` or `dtm`. Mind the square: the page offers every tile the
-box touches and every year a product was flown, and a tile for the square next
-door looks just the same. Without TQ38sw the easternmost 20 m of the map
-(x > 510) has no LiDAR; there the ground is continued level and heights stay
-on floor counts.
-
-If the tiles are on a computer that cannot hand them to the machine doing the
-build (a cloud session takes no files that size), `tools/map/send_tiles.sh`
-carries them through the repository. Run on the computer that has them, it
-finds the TQ28SE and TQ38SW tiles on the Desktop or in Downloads (a tile for
-any other square is left alone, with a line saying so), cuts them into pieces
-and pushes those one at a time to a branch of their own, `lidar-upload`, with
-a list of checksums last. A run that is interrupted carries on, the same day,
-from the piece that did not arrive. `tools/map/send_tiles.sh --receive` on
-the build machine puts the files into `map_data/raw/` and checks every byte;
-`--done` deletes the branch again. That branch shares no history with the
-game and is never merged. It has not been needed so far.
-
-### What the build does with it
-
-The build has two height paths and picks one by itself. Without the LiDAR the
-ground is flat at y = 0 and heights come from the OSM `height` tag, else
-`building:levels` x 3.5 m, else the median of the known heights within 60 m.
-With it (now), `report.json` says what was measured:
-
-**Lining up.** The OSM outlines are laid over everything the survey shows
-standing more than 3 m high and slid about until they fit best. They fit best
-0.97 m further west and 0.30 m further south, so all OSM geometry is moved by
-that (it is moved whenever the answer is more than 0.5 m). Measured on parts of
-the map one at a time the answer is between 0.3 and 1.5 m west nearly
-everywhere, so it is a real offset and not noise.
-
-**The ground.** The terrain model is sound on the streets and a guess under
-buildings: the survey never saw the ground there, so the published ground is
-strung between whatever low points the laser reached, which in Soho means light
-wells, basement areas and, where a site was open on the day, the bottom of the
-excavation. Taken as it comes it would put pits up to 13.5 m deep into the
-blocks and pull the roads beside them down too. So `tools/map/lidar.py`
-believes the terrain model only on ground that
-
-* nothing stood on (the surface model is within 0.5 m of the terrain model),
-* is at least 2 m clear of every wall, a wall being an OSM outline or anything
-  the survey itself shows standing more than 2.5 m high,
-* can be reached from a carriageway without ever stepping more than 0.2 m
-  between one cell and the next, which lets in a square or a churchyard that
-  opens off the street and keeps out a sunken yard or a roof terrace, and
-* agrees with the believed ground round about (within 1.0 m of the middle
-  height of the 20 m around it and 0.4 m of the average close by).
-
-That is 19 % of the map. Everywhere else the ground is carried smoothly from
-the believed ground on every side, and the whole is then smoothed over about
-3.5 m and sampled on an 8 m grid. Where the survey saw bare carriageway, the
-game's ground ends up within 0.15 m of it for 99.1 % of cells and within 0.3 m
-for 99.8 %.
-
-**The surface.** Each 8 m cell of that grid is two flat triangles, split from
-its south-west corner to its north-east one, and the ground is exactly those
-triangles. The ground mesh is cut along the same lines, road paint is cut along
-them too, and every height in `roads.json` and `places.json` is read off the
-same triangles, so they all agree. (A smooth patch across each cell would do on
-flat ground. On real ground the mesh's triangles sit as much as 8 cm off it,
-which is enough to bury paint laid 2 cm above the road.)
-
-**Roofs.** Each roof is the 75th percentile of the surface model inside the
-footprint, which finds the main roof and not the plant standing on it, measured
-from the game's ground along the building's outline. Where that comes to less
-than half of a height of 10 m or more stated in OSM, the building went up after
-the aircraft passed, and OSM's figure is used (9 buildings). Centre Point
-measures 113.5 m to its main roof and 116.2 m to the top of the plant on it;
-the published 117 m is to the very top. Helipad roofs are tested for flatness.
-
-`python3 tools/map/selftest_lidar.py` exercises all of this with made-up
-rasters that are wrong in the ways the real ones are: a terrain model that is
-nonsense under every building, a 14 m building site, a known offset to find.
+`raw/sources.json` lists the extract and each of the 24 archives with the
+address it came from, when, its size and its sha256, and says what day the
+street data is of. `tools/map/fetch.py` writes it. Nothing else in `raw/` is
+versioned: the downloads are too big for git and are fetched again when needed.
 
 ## Rebuilding
 
 ```
 pip install -r tools/requirements.txt
-pip install --use-pep517 osgb        # recommended: exact OSTN15 grid conversion
-tools/map/build_map.sh               # fetch if missing, build, bake, check
+pip install --use-pep517 osgb        # the exact grid conversion; see tools/requirements.txt
+tools/map/build_map.sh               # fetch what is missing, then build
 ```
 
-or step by step:
+or a step at a time:
 
 ```
-python3 tools/map/fetch.py                                   # raw data, only if missing
-python3 tools/map/crop_lidar.py                              # cuts whole tiles to size; nothing to do once that is done
-python3 tools/map/build.py                                   # -> built/*.json, cache/bake/
-godot --headless --path . --script res://tools/godot/bake_map.gd   # -> built/soho.scn
-python3 tools/map/checks.py                                  # pictures in out/map/, probe -> report.json
+python3 tools/map/fetch.py --list                 # what the map needs and what is already there
+python3 tools/map/fetch.py                        # fetch what is missing into cache/
+python3 tools/map/build.py                        # every stage not yet done
+python3 tools/map/build.py --from roads           # again from that stage on
+python3 tools/map/build.py --tiles 1033_353       # those tiles again, then the files about the whole map
+python3 tools/map/build.py --area 1033:1037,355:357,1 --out out/try    # a few tiles, somewhere else
 ```
 
-`GODOT=/path/to/godot` if Godot 4.8 is not on the PATH. `checks.py --no-shots`
-skips the pictures (they need a display, or `xvfb-run` on a headless Linux box).
-The build takes about 25 seconds, the whole script about a minute.
+The fetch asks the survey's download page for one archive at a time with a
+pause between, and leaves alone whatever is already there, whole. The survey
+also has a service that cuts a rectangle to size; it refused every request made
+for this map, so it is not asked. The build itself never touches the network.
 
-The same input gives the same output: the JSON files come out byte for byte
-the same, and the bake leaves `soho.scn` alone when its input has not changed
-(Godot gives the nodes of a packed scene random ids, so a second bake would
-differ by a few kilobytes for no reason; the bake therefore stores a
-fingerprint of its input on the root node, meta `bake_input`, and compares).
-`godot --headless --path . --script res://tools/godot/bake_map.gd -- --force`
-bakes regardless. Timings (how long the scene takes to load) are the one thing
-that differs between runs, so they are written to `out/map/timings.json` and
-kept out of `report.json`.
+The build runs in twelve stages and keeps each one's work in
+`cache/build/`, so a run starts where the last one stopped and `--from` does a
+stage and everything after it again. From nothing it takes about a quarter of
+an hour on four cores and wants about 10 GB of memory and 6 GB of disk.
 
-`tools/map/build_map.sh` downloads nothing while the raw files are there. When
-the LiDAR is missing it asks each service at most once per model, and not at
-all within 24 hours of a refusal. `python3 tools/map/build.py` and the bake
-never touch the network.
+| Stage | What it does |
+| --- | --- |
+| `osm` | Reads the street data out of the extract. Every name that is not a street's is dropped here |
+| `shift` | Moves the street data, place by place, to sit on the survey |
+| `roads` | The road network and how wide each carriageway is |
+| `ground0` | The height of the ground, a first time, knowing nothing about bridges |
+| `bridges` | How high every bridge is, which stand clear of that ground, and where each meets its street |
+| `blocks` | The blocks between the roads, and the water |
+| `terrain` | The ground again, held up to each bridge's end and given back to what only passes a bridge by |
+| `units` | The buildings and how tall each is |
+| `decks` | The bridges' heights and shapes |
+| `places` | Named places, the cordon's roads out, helipads, street names for the corner map |
+| `tiles` | One file for each tile, four at a time |
+| `finish` | `map.json`, `roads.bin`, `report.json` |
+
+## What the build does with it
+
+`built/report.json` has the count behind every figure below.
+
+**Lining up.** The street data was drawn over aerial pictures, each district
+over its own, and the survey is the better measured of the two. So the streets
+are moved onto the survey: the drawn buildings are laid over everything the
+survey shows standing tall and slid about until they fit best, one 1,024 m
+square at a time, 108 squares. The answers run from 0.5 m west to 1.3 m east
+and from 0.2 m south to 0.7 m north. A square that disagrees with all its
+neighbours is put right, and between the middles of the squares the move is
+blended, so nothing tears along the edge of one. `map.json` carries the moves
+as `shift`, for anything in the game that was placed on the map as first drawn.
+
+**The ground.** The terrain model is sound on the streets and a guess under
+buildings, where the survey never saw the ground and strung a surface between
+whatever low points the laser reached: light wells, basement areas, the bottom
+of every building site open on the day. Taken as it comes it would put pits
+tens of metres deep into the blocks. So `tools/map/lidar.py` believes the
+terrain model only on ground that
+
+* nothing stood on (the two models agree within 0.5 m),
+* is 2 m clear of every wall, a wall being a drawn building or anything the
+  survey shows standing more than 2.5 m high,
+* can be reached from a carriageway without stepping more than 0.2 m between
+  one square metre and the next, which lets in a square or a churchyard that
+  opens off the street and keeps out a sunken yard or a roof terrace,
+* agrees with the believed ground round about, and
+* is not carried by a structure or cut below the streets: water and its
+  banks, bridges, railway tracks, and the open cuttings of the underpasses the
+  game leaves out.
+
+That is about three tenths of the map. Everywhere else the ground is carried
+smoothly from the believed ground on every side. The whole is smoothed over
+3.5 m and read off on a grid 8 m apart that is counted from the National Grid's
+own zero, in 143 overlapping blocks, so every tile reads the same height where
+two of them meet. The top of Primrose Hill, 67 m above sea level, is the
+highest ground that can be played on; the scenery beyond it rises to 97 m
+towards Hampstead.
+
+**The surface.** Each 8 m cell of that grid is two flat triangles, split from
+its south-west corner to its north-east one, and the ground is exactly those
+triangles. The ground's mesh is cut along the same lines, road paint is cut
+along them too, and every height in the files is read off the same triangles,
+so they all agree to the millimetre.
+
+**Bridges.** A road bridge is a deck: a second ground with heights of its own
+on the same grid, cut into the same triangles. Its height is read along the
+middle of the road from the surface model, which has the top of every bridge
+in it. 177 roads on bridges were read; 49 of them stand clear of the ground
+and are built, as 40 decks; the rest are streets on the ground. Where a deck
+meets its street the two are at the same height on a straight line across the
+road, and the street's ground is held up to it. A street or a stretch of water
+that only passes under a bridge keeps the ground it had. What is built is the
+road, a pavement and a parapet each side and a slab under them: piers, arches
+and towers only where the street data has them as buildings, as it does at
+Tower Bridge. `tools/map/decks.py` has the whole account.
+
+**Water.** The Thames stands at one level, 1 m above sea level, about the
+middle of its tide at Westminster. Canals, lakes and fountains lie on the
+ground as built.
+
+**Buildings.** A building is one or more pieces, each with the height the
+survey gives it: the 75th percentile of the surface model inside the outline,
+which finds the main roof and not the plant standing on it, measured from the
+ground along its walls. Where the street data draws a building in parts (a
+tower on a podium, a walkway between two towers) the parts are built as drawn,
+and a part that starts above the street stays a bridge over it. The street
+data's own figure is used where the survey has none, where the building went
+up after the aircraft passed (549 of them), and for a piece the survey could
+not see because another stands over it. Centre Point comes out at 113.5 m to
+its main roof; the published 117 m is to the very top.
+
+**Names.** Real street names are kept. Every shop, venue, office and building
+name is dropped the moment the extract is read (`tools/map/osm.py`), so none
+can reach `built/`: 24,480 named points, 13,413 named outlines and 18,658
+named buildings in this area. Shopfronts in the game are plain coloured
+fascias with no lettering.
 
 ## World frame
 
 X east, Y up, Z south (north is −Z), metres. Origin at British National Grid
-(529490, 180980): `x = E − 529490`, `z = −(N − 180980)`,
-`y = height above Ordnance Datum − base_elevation` (`base_elevation` is in
-`places.json`: 12 m with the survey in, 0 when the ground is flat). Soho is
-highest along Oxford Street, about y = 15 to 16, and falls to the south and
-south-east: Piccadilly Circus is at about y = 9. Headings are degrees clockwise
-from north: 0 faces −Z, 90 faces +X.
-
-The ground mesh covers the LiDAR rectangle, x −530…530, z −500…500. OSM was
-asked for a latitude/longitude box, which in grid metres is a slightly tilted
-rectangle inside that: `places.json` gives it as `boundary`, and its bounding
-box as `bounds`. Outside it there are roads but few buildings.
+(529490, 180980): `x = E − 529490`, `z = −(N − 180980)`, and `y` is metres
+above sea level. Headings are degrees clockwise from north: 0 faces −Z, 90
+faces +X. The part that can be played in is x −4178 to 5550, z −3340 to 3828.
+The edge the police hold is 96 m inside that (`boundary` in `map.json`), so the
+streets are seen running on beyond the tape.
 
 ## What is in `built/`
 
-**`soho.scn`** root `Soho` (Node3D) with three children:
+**`tiles/<i>_<j>.tile`**: one tile, read by the game in one go
+(`src/world/tile_file.gd`): a short header and one compressed block of plain
+arrays. Every tile has its ground heights, a small picture of the ground for
+drawing it from far off, its buildings and any bridge that crosses it. A tile
+that can be played in has as well the ground's mesh with what is solid and
+what kind of surface each part is, the water, the road paint, the kerbside
+parking places and the cordon's roads out. `tools/map/tile.py` lists every
+array and `tools/map/tilefile.py` the layout of the file.
 
-* `Ground` 64 m chunks. MeshInstance3D `ground_XX_ZZ`, and one StaticBody3D
-  per chunk and surface, `ground_XX_ZZ_road|pavement|grass`, with
-  `get_meta("surface")` = `road`, `pavement` or `grass`. Pedestrianised
-  streets are road-level paving and count as `pavement`.
-* `Buildings` 128 m chunks. MeshInstance3D `buildings_XX_ZZ` and StaticBody3D
-  `buildings_XX_ZZ_col` with meta `surface` = `building` (walls and flat roofs).
-* `Markings` 64 m chunks of road paint, no collision, no shadows.
+**`roads.bin`**: the road network as plain arrays: junctions, edges with
+their kind, class, width, name and the points along them, and lists that find
+the streets near a point and the edges in a tile. Laid out like a tile;
+`tools/map/netfile.py` lists the arrays. A road on a bridge has the bridge's
+heights.
 
-All bodies are static, on physics layer 1, with one `ConcavePolygonShape3D`
-child called `Shape`. Materials are not embedded: the scene points at
-`res://src/world/{ground,building,marking}_material.tres`. The shaders read the
-global uniforms `wetness` and `night` (0…1).
-
-**`roads.json`**
-
-```
-nodes        [{id, x, y, z, signal}]
-edges        [{id, a, b, name, class, oneway (0, 1 = a→b only, -1 = b→a only), width, lanes,
-               maxspeed_mph, bus_only, drivable, kind ("road" | "pedestrian" | "footway"),
-               corridor, pts [[x, y, z], ...]}]
-restrictions [{from_edge, via_node, to_edge, type}]      type as in OSM: no_left_turn, only_straight_on, ...
-crossings    [{x, y, z, kind ("signal" | "zebra" | "unmarked"), edge}]
-```
-
-`width` is the carriageway as built, kerb to kerb. `corridor` is the narrowest
-gap between buildings along the edge. `drivable` is the legal answer for
-ordinary traffic; pedestrianised streets (`kind` "pedestrian") are still
-road-level and physically drivable. Footways and alleys are included as
-non-drivable edges with a nominal width. Traffic keeps left.
-
-**`places.json`** `origin_bng`, `base_elevation`, `bounds`, `boundary`,
-`map_rect`, and
+**`map.json`**: what is true of the whole map:
 
 ```
-places   {key: {x, y, z, heading_deg, street, edge, ...}}   on a carriageway, facing along it
-exits    [{x, y, z, dir_x, dir_z, width, name, kind, street_width}]   15 m inside the boundary, dir points out
-parking  [{x, y, z, heading_deg, kind ("car" | "van" | "scooter"), street, edge}]   centre of the slot
-helipads [{x, y, z, radius, height_above_ground, roof_clear_radius, key?}]
+origin_bng, frame, tile_m, cell_m
+tiles        [[i, j, 1 if it can be played in], ...]
+rect         the whole map in the world frame; play_rect the part that can be played in
+boundary     the edge of the part that can be played in
+wall_out_m   how far outside that the unseen wall round the map stands: behind every closure
+kinds, kind_colours, surfaces, paint_colours, kerb_m, river_level_m
+shift        how far the streets were moved, on a grid
+places       {key: {x, y, z, heading_deg, street, edge, ...}}   on a carriageway, facing along it
+helipads     [{x, y, z, radius, height_above_ground, roof_clear_radius, key?}]
+exits        [{x, y, z, dir_x, dir_z, width, name, kind, street_width, car, tape?}]   dir points out of the map
 ```
 
-Place keys: `oxford_circus`, `cambridge_circus`, `piccadilly_circus`,
-`st_giles_circus`, `soho_square`, `golden_square`, `centre_point`,
-`old_compton_street`, `regent_street_curve`. The four circuses also carry
-`junction_x`/`junction_z`, the middle of the junction itself.
+There are 39 named places: Oxford Circus and the rest of the Soho set, the two
+ends of the test drives, and every road bridge over the river.
 
-**`atlas.json`** for the minimap: `buildings`, `parks`, `water`, `plazas` as
-flat rings `[x, z, x, z, ...]`, `building_heights` (one per building ring) and
-`labels` `[{text, x, z, angle_deg, cls}]`, one or two per named street.
+An exit is a road out, closed by the police. Its tape runs the width of its
+street from wall to wall (`street_width`) and 0.4 m more at each end, centred
+on the road, unless `tape` says otherwise: `[from, to]` in metres from the
+middle of the road, to the right for someone looking out of the map. That is
+there where the tape was cut short at a street that is still open, or made to
+meet the next tape. `car` is 1 where a patrol car stands in front of the tape:
+the road is wide enough, there is room between the tape and the junction, no
+other stands within 6 m, the car would not stand in a street that is still
+open, and the ground is level enough to stand a car on. `tools/map/places.py`
+(`make_exits`) says how the closures are placed, and the build's log and
+`report.json` say what it did: how many junctions on the edge were left
+outside, how many tapes meet at a corner, and that no street is left open.
 
-**`report.json`** counts against expectations, which height path was used,
-alignment shift, how much of the terrain model was believed and how deep the
-deepest pit was that it filled, how many buildings went up after the survey,
-triangle and chunk counts, how far above the road the paint lies, the narrowest
-corridor of every drivable edge, building passages, everything that was
-clamped, and the result of the checks.
-
-## Names
-
-Real street names are kept. Every shop, venue, amenity, office and building
-name is dropped the moment the OSM file is read (`tools/map/osm.py`), so none
-can reach `built/`. `report.json` counts what was dropped. Shopfronts in the
-game are plain coloured fascias with no lettering.
+**`report.json`**: the counts: what was read and what was dropped, how far
+each square was moved, how much of the terrain model was believed, where each
+building's height came from, every bridge and how it was built, whether any
+two tiles disagree along an edge (none does), and everything that had to be
+squeezed to fit.
 
 ## Checks
 
-`tools/map/checks.py` renders the baked scene from straight above and lays the
-raw OSM outlines over it (`out/map/top_overlay.png`), takes street-level
-pictures at the named places, and runs `tools/godot/map_probe.gd`: a ray down
-every 2 m of every drivable road (there must be road within 3 cm of the
-expected height), and a 2.0 m wide, 1.2 m high box swept 0.35 m above the
-surface along every drivable road and along two routes from Oxford Circus to
-Cambridge Circus. It also fails the map if any road paint lies less than 1 cm
-or more than 4 cm above the ground.
+The build compares every pair of neighbouring tiles along their shared edge,
+ground and decks, and says so in its last lines: 499 edges of ground and 19 of
+decks, all the same to the last bit but one that runs along the block a bridge
+stands on, and none with a crack.
+
+The game's own checks are in the project's `README.md`: `tests/probe_world.tscn`
+visits every tile at the edge of the map and every named place and measures
+what stands there against the ground under it, and `tests/drive_route.tscn`
+drives the car from one named place to another.
+
+## Known to be rough
+
+* Underpasses and tunnels are left out: the road stops at the mouth and the
+  cutting is filled in. Where a bridge's far side was such a road, the deck
+  ends in the air (5 places).
+* Railways are flat gravel. Rail bridges and footbridges are not built.
+* The ground is one grid 8 m apart, so a wall holding up a street comes out as
+  a bank, and a narrow street beside one leans: about 600 m of road in all
+  leans more than 10° from side to side, the worst 21°.
+* Canals and lakes follow the ground as it was filled in, and a low road
+  across one is a causeway. A dock that opens into the river is closed by a
+  quay.
+* Steps are ramps.
+* Six service streets run into the block a bridge's end stands on.

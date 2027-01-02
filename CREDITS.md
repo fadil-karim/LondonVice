@@ -47,19 +47,26 @@ not made, licensed or endorsed by any of them.
 
 | What | Source | Licence | Used for |
 | --- | --- | --- | --- |
-| Street layout, street names, building outlines, floor counts | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors | [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | The Soho map in `map_data/` |
-| Building heights and ground levels: LIDAR Composite 2022, 1 m, last return surface model (DSM) and terrain model (DTM), tiles TQ28se and TQ38sw | © Environment Agency copyright and/or database right 2022. All rights reserved. | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | The lie of the land and the height of every building in the Soho map. The two files cut to the map are in `map_data/raw/` |
+| Street layout, street names, building outlines, floor counts, water, parks and railways | © [OpenStreetMap](https://www.openstreetmap.org/copyright) contributors, read from the Greater London extract kept by [OpenStreetMap France](https://download.openstreetmap.fr/extracts/europe/united_kingdom/england/) | [Open Database Licence 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | The map of central London in `map_data/built/` |
+| Building heights and ground levels: LIDAR Composite 2022, 1 m, last return surface model (DSM) and terrain model (DTM), the twelve 5 km squares TQ27ne, TQ27nw, TQ28ne, TQ28nw, TQ28se, TQ28sw, TQ37ne, TQ37nw, TQ38ne, TQ38nw, TQ38se and TQ38sw | © Environment Agency copyright and/or database right 2022. All rights reserved. | [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/) | The lie of the land, the height of every building and the height of every bridge in the map |
 
-The OpenStreetMap download and everything built from it in `map_data/` are
-offered under the Open Database Licence. Shop, venue and building names in the
-download are not carried into the game.
+Neither download is kept in the repository: together they are 1.8 GB.
+`map_data/raw/sources.json` lists each file with the address it came from, when,
+its size and its checksum, and `tools/map/fetch.py` fetches them again.
+
+Everything built from the OpenStreetMap data in `map_data/built/` is offered
+under the Open Database Licence. Shop, venue and building names in the download
+are not carried into the game.
 
 Contains public sector information licensed under the Open Government Licence
 v3.0. © Environment Agency copyright and/or database right 2022. All rights
-reserved. The game shows the same credit from its pause menu. The two LiDAR
-files in `map_data/raw/` are cut from the Environment Agency's tiles and are
-offered under the same licence; the ground and the building heights in
-`map_data/built/` are worked out from them.
+reserved. The game shows the same credit from its pause menu. The ground, the
+building heights and the bridge heights in `map_data/built/` are worked out from
+the survey and are offered under the same licence.
+
+Which part of London the map covers is our own choice: a rectangle on the
+National Grid round the two big parks and the river. No other game's map was
+looked at, traced or fetched to draw it.
 
 Google Maps, Street View and Google 3D tiles are not used as a source anywhere.
 
@@ -78,7 +85,7 @@ Calabró, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
 | What | Licence | Used for |
 | --- | --- | --- |
-| Python with NumPy, SciPy, Shapely, mapbox-earcut, Pillow, tifffile, imagecodecs, pyproj, osgb | BSD, MIT, ISC and similar | Building the map from the downloads (`tools/map/`) |
+| Python with NumPy, SciPy, Shapely, mapbox-earcut, Pillow, tifffile, imagecodecs, pyproj, osgb, pyosmium, zstandard | BSD, MIT, ISC and similar | Building the map from the downloads (`tools/map/`). The tile files are packed with Zstandard, which Godot unpacks itself |
 | [Blender](https://www.blender.org) 5.2, with its glTF exporter | GNU GPL v3 or later. The licence covers the program; what is made with it belongs to whoever made it | Building and rendering the vehicle, body and weapon models (`tools/blender/`) |
 
 ## Fonts

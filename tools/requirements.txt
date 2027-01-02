@@ -8,8 +8,11 @@ pillow>=10.0
 tifffile>=2024.1
 imagecodecs>=2024.1        # lets tifffile read LZW/deflate GeoTIFFs
 pyproj>=3.6                # WGS84 -> British National Grid when osgb is missing
+osmium>=4.0                # reads the OpenStreetMap extract (.osm.pbf)
+zstandard>=0.22            # packs the tile files the game loads
 
 # Recommended, installed separately because its installer needs a flag on some systems:
 #   pip install --use-pep517 osgb
 # osgb carries the Ordnance Survey OSTN15 grid, the exact WGS84 -> National Grid conversion.
-# Without it the tools use pyproj plus a fixed local correction (within 1 cm here).
+# Without it the tools use pyproj plus a fixed correction measured in Soho: within 1 cm there,
+# up to 0.18 m out at the corners of the whole map. The map in the repository was built with osgb.

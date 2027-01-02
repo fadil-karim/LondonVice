@@ -1,9 +1,6 @@
-# Only the small inputs are versioned. Full LiDAR tiles (about 100 MB per model) stay on
-# the machine: tools/map/crop_lidar.py cuts them down to lidar_dsm_1m.tif / lidar_dtm_1m.tif.
+# Only the record of where the map's data came from is versioned. The data itself, about
+# 1.8 GB of it, is fetched by tools/map/fetch.py into map_data/cache/.
 *
 !.gitignore
 !.gdignore
-!soho_osm.xml
 !sources.json
-!lidar_dsm_1m.tif
-!lidar_dtm_1m.tif

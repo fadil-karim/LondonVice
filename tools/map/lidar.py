@@ -1,40 +1,23 @@
-"""Environment Agency 1 m LiDAR: read whatever DSM/DTM rasters are in
-map_data/raw/, crop them to the map rectangle and answer height questions.
+"""Environment Agency 1 m LiDAR: the whole 5 km tiles that fetch.py downloads, opened a window
+at a time, and the questions the map asks of them.
 
-Accepted inputs (the first that exists wins, several tiles are mosaicked):
-    lidar_dsm_1m.tif / lidar_dtm_1m.tif     written by fetch.py (WCS GeoTIFF) or by
-                                            crop_lidar.py (cut from whole tiles)
-    any *.tif, *.tiff or *.asc in map_data/raw/ (also one folder deep) whose
-    file name contains "dsm" or "dtm", e.g. the TQ28SE composite tiles from
-    the Defra survey download page. A *.zip holding such files is unpacked
-    into map_data/cache/lidar_unzipped/ first.
-    the same in map_data/cache/lidar_tiles/, where fetch.py puts the whole
-    tiles it downloads itself.
-
-If either model is missing the caller gets None and builds on flat ground
-with floor counts for heights.
+Two models of the 2022 composite are used: the terrain model (DTM, the ground with everything
+standing on it taken away) and the last-return surface model (DSM, roofs and all). Each tile
+is unpacked from its archive once and kept as a plain array in map_data/cache/lidar_npy/, so
+that a window of any size anywhere in the map is a slice of a file and not a tile to decode.
 """
 from __future__ import annotations
 
+import json
 from pathlib import Path
 
 import numpy as np
 
-from common import CACHE, RAW, RECT_E, RECT_N, ORIGIN_E, ORIGIN_N
+from common import CACHE, ORIGIN_E, ORIGIN_N
 
-W = int(RECT_E[1] - RECT_E[0])   # 1060 columns, west -> east
-H = int(RECT_N[1] - RECT_N[0])   # 1000 rows, north -> south
-
-# Whole tiles that fetch.py downloaded. None when rasters are read from one folder only.
-TILES: Path | None = CACHE / "lidar_tiles"
-
-
-def read_from(folder) -> None:
-    """Look for rasters in this folder and nowhere else: not in map_data/raw/, not among
-    the downloaded tiles. For testing."""
-    global RAW, TILES
-    RAW = Path(folder)
-    TILES = None
+TILES = CACHE / "lidar_tiles"
+ARRAYS = CACHE / "lidar_npy"
+KINDS = ("dsm", "dtm")
 
 
 def _read_geotiff(path: Path):
@@ -138,90 +121,124 @@ def _unzip(zip_path: Path, kind: str) -> list[Path]:
     return out
 
 
-def _candidates(kind: str, everything: bool = False) -> list[Path]:
-    """The rasters to read for one model. The cut-to-size file wins outright; `everything` also
-    lists the tiles beside it (crop_lidar.py uses that to merge a later tile in)."""
-    exact = RAW / ("lidar_%s_1m.tif" % kind)
-    have_exact = exact.exists() and exact.stat().st_size > 1024
-    if have_exact and not everything:
-        return [exact]
-    other = "dtm" if kind == "dsm" else "dsm"
-    found = [exact] if have_exact else []
-    for folder in ([RAW] if TILES is None else [RAW, TILES]):
-        for pattern in ("*", "*/*"):
-            for p in sorted(folder.glob(pattern)):
-                if not p.is_file() or p == exact:
+def _zip_kind(name: str) -> str:
+    low = name.lower()
+    if "dtm" in low:
+        return "dtm"
+    return "dsm" if "dsm" in low else ""
+
+
+class Store:
+    """Every survey tile on disk, as arrays that are read a window at a time."""
+
+    def __init__(self, tiles: Path = TILES, arrays: Path = ARRAYS):
+        self.tiles = Path(tiles)
+        self.arrays = Path(arrays)
+        self.index = {"dsm": [], "dtm": []}       # (west, north, cell, rows, cols, path of the array)
+        self.files = []
+        self._open = {}
+        self.arrays.mkdir(parents=True, exist_ok=True)
+        for z in sorted(self.tiles.glob("*.zip")):
+            kind = _zip_kind(z.name)
+            if not kind:
+                continue
+            meta_path = self.arrays / (z.stem + ".json")
+            array_path = self.arrays / (z.stem + ".npy")
+            if not (meta_path.exists() and array_path.exists()
+                    and meta_path.stat().st_mtime >= z.stat().st_mtime):
+                if not self._unpack(z, kind, array_path, meta_path):
                     continue
-                low = p.name.lower()
-                if p.suffix.lower() in RASTER_SUFFIXES and kind in low:
-                    found.append(p)
-                elif p.suffix.lower() == ".zip" and other not in low:
-                    found.extend(_unzip(p, kind))
-    return found
+            meta = json.loads(meta_path.read_text())
+            self.index[kind].append((meta["west"], meta["north"], meta["cell"], meta["rows"], meta["cols"], array_path))
+            self.files.append(z.name)
 
-
-def _mosaic(paths: list[Path]):
-    """Paste every raster that overlaps the rectangle into a 1 m grid."""
-    grid = np.full((H, W), np.nan, dtype=np.float32)
-    used = []
-    # centres of our cells in BNG
-    ce = RECT_E[0] + 0.5 + np.arange(W)
-    cn = RECT_N[1] - 0.5 - np.arange(H)
-    for p in paths:
+    @staticmethod
+    def _unpack(z: Path, kind: str, array_path: Path, meta_path: Path) -> bool:
+        rasters = _unzip(z, kind)
+        if len(rasters) != 1:
+            print("[lidar] %s: expected one raster inside, found %d" % (z.name, len(rasters)))
+            return False
         try:
-            data, west, north, cell = _read_asc(p) if p.suffix.lower() == ".asc" else _read_geotiff(p)
-        except Exception as exc:  # unreadable or not a georeferenced raster
-            print("[lidar] skipping %s: %s" % (p.name, exc))
-            continue
-        cols = np.floor((ce - west) / cell).astype(int)
-        rows = np.floor((north - cn) / cell).astype(int)
-        okc = (cols >= 0) & (cols < data.shape[1])
-        okr = (rows >= 0) & (rows < data.shape[0])
-        if not okc.any() or not okr.any():
-            continue
-        sub = data[np.ix_(rows[okr], cols[okc])]
-        target = grid[np.ix_(np.where(okr)[0], np.where(okc)[0])]
-        fill = np.isnan(target) & ~np.isnan(sub)
-        target[fill] = sub[fill]
-        grid[np.ix_(np.where(okr)[0], np.where(okc)[0])] = target
-        used.append(p.name)
-    return grid, used
+            data, west, north, cell = _read_asc(rasters[0]) if rasters[0].suffix.lower() == ".asc" \
+                else _read_geotiff(rasters[0])
+        except Exception as exc:
+            print("[lidar] skipping %s: %s" % (z.name, exc))
+            return False
+        if abs(cell - 1.0) > 1e-6:
+            print("[lidar] skipping %s: its cells are %.2f m, not 1 m" % (z.name, cell))
+            return False
+        np.save(array_path, data.astype(np.float32))
+        meta_path.write_text(json.dumps({"west": west, "north": north, "cell": cell,
+                                         "rows": int(data.shape[0]), "cols": int(data.shape[1])}))
+        rasters[0].unlink()                      # the array is kept, the unpacked raster is not
+        return True
+
+    def _array(self, path: Path):
+        if path not in self._open:
+            self._open[path] = np.load(path, mmap_mode="r")
+        return self._open[path]
+
+    def _window(self, kind: str, west: float, north: float, w: int, h: int) -> np.ndarray:
+        out = np.full((h, w), np.nan, dtype=np.float32)
+        for t_west, t_north, _cell, rows, cols, path in self.index[kind]:
+            c0 = int(round(west - t_west))           # our first column, counted in the tile
+            r0 = int(round(t_north - north))
+            ca, cb = max(c0, 0), min(c0 + w, cols)
+            ra, rb = max(r0, 0), min(r0 + h, rows)
+            if ca >= cb or ra >= rb:
+                continue
+            part = np.asarray(self._array(path)[ra:rb, ca:cb])
+            target = out[ra - r0:rb - r0, ca - c0:cb - c0]
+            fill = np.isnan(target) & ~np.isnan(part)
+            target[fill] = part[fill]
+        return out
+
+    def window(self, x0: float, n0: float, x1: float, n1: float) -> "Lidar":
+        """Both models over a rectangle of the plan frame, which is rounded out to whole metres."""
+        west = float(np.floor(x0 + ORIGIN_E))
+        north = float(np.ceil(n1 + ORIGIN_N))
+        w = int(np.ceil(x1 + ORIGIN_E) - west)
+        h = int(north - np.floor(n0 + ORIGIN_N))
+        return Lidar(self._window("dsm", west, north, w, h), self._window("dtm", west, north, w, h), west, north)
 
 
 class Lidar:
-    """dsm, dtm: float32 [row, col], row 0 = northern edge, NaN = no data."""
+    """A window of the survey. dsm, dtm: float32 [row, col], row 0 = northern edge, NaN = no data.
+    west, north: British National Grid of the window's north-west corner."""
 
-    def __init__(self, dsm: np.ndarray, dtm: np.ndarray, files: list[str]):
+    def __init__(self, dsm: np.ndarray, dtm: np.ndarray, west: float, north: float):
         self.dsm = dsm
         self.dtm = dtm
-        self.files = files
-        self.coverage = float(np.mean(~np.isnan(dsm) & ~np.isnan(dtm)))
+        self.west = west
+        self.north = north
+        self.H, self.W = dsm.shape
+        self.coverage = float(np.mean(~np.isnan(dsm) & ~np.isnan(dtm))) if dsm.size else 0.0
 
     # plan frame <-> raster index
-    @staticmethod
-    def col_of(x):
-        return np.floor(np.asarray(x) + ORIGIN_E - RECT_E[0]).astype(int)
+    def col_of(self, x):
+        return np.floor(np.asarray(x) + ORIGIN_E - self.west).astype(int)
 
-    @staticmethod
-    def row_of(n):
-        return np.floor(RECT_N[1] - (np.asarray(n) + ORIGIN_N)).astype(int)
+    def row_of(self, n):
+        return np.floor(self.north - (np.asarray(n) + ORIGIN_N)).astype(int)
 
+    def rasterize(self, polys, value=1, supersample=1) -> np.ndarray:
+        """Polygons in the plan frame -> uint8 mask on this window's 1 m grid."""
+        from PIL import Image, ImageDraw
 
-def load() -> Lidar | None:
-    dsm_paths = _candidates("dsm")
-    dtm_paths = _candidates("dtm")
-    if not dsm_paths or not dtm_paths:
-        if dsm_paths or dtm_paths:
-            have, lack = ("DSM", "DTM") if dsm_paths else ("DTM", "DSM")
-            print("[lidar] found a %s but no %s in %s: both are needed, building without LiDAR" % (have, lack, RAW))
-        return None
-    dsm, used_s = _mosaic(dsm_paths)
-    dtm, used_t = _mosaic(dtm_paths)
-    cover = float(np.mean(~np.isnan(dsm) & ~np.isnan(dtm)))
-    if cover < 0.25:
-        print("[lidar] rasters found but they cover only %.0f%% of the map: ignoring them" % (cover * 100))
-        return None
-    return Lidar(dsm, dtm, used_s + used_t)
+        s = supersample
+        img = Image.new("L", (self.W * s, self.H * s), 0)
+        dr = ImageDraw.Draw(img)
+        x0 = self.west - ORIGIN_E
+        n1 = self.north - ORIGIN_N
+        for poly in polys:
+            geoms = [poly] if poly.geom_type == "Polygon" else list(getattr(poly, "geoms", []))
+            for g in geoms:
+                if g.geom_type != "Polygon" or g.is_empty:
+                    continue
+                dr.polygon([((x - x0) * s, (n1 - n) * s) for x, n in g.exterior.coords], fill=value)
+                for hole in g.interiors:
+                    dr.polygon([((x - x0) * s, (n1 - n) * s) for x, n in hole.coords], fill=0)
+        return np.asarray(img)
 
 
 def fill_nan_nearest(a: np.ndarray) -> np.ndarray:
@@ -234,26 +251,6 @@ def fill_nan_nearest(a: np.ndarray) -> np.ndarray:
     return a[tuple(idx)]
 
 
-def rasterize(polys, value=1, supersample=1) -> np.ndarray:
-    """Polygons in the plan frame -> uint8 mask on the 1 m LiDAR grid."""
-    from PIL import Image, ImageDraw
-
-    s = supersample
-    img = Image.new("L", (W * s, H * s), 0)
-    dr = ImageDraw.Draw(img)
-    x0 = RECT_E[0] - ORIGIN_E
-    n1 = RECT_N[1] - ORIGIN_N
-    for poly in polys:
-        geoms = [poly] if poly.geom_type == "Polygon" else list(getattr(poly, "geoms", []))
-        for g in geoms:
-            if g.geom_type != "Polygon" or g.is_empty:
-                continue
-            dr.polygon([((x - x0) * s, (n1 - n) * s) for x, n in g.exterior.coords], fill=value)
-            for hole in g.interiors:
-                dr.polygon([((x - x0) * s, (n1 - n) * s) for x, n in hole.coords], fill=0)
-    return np.asarray(img)
-
-
 GROUND_CELL = 2           # metres: the street-level ground is worked out on this grid
 WALL_MARGIN = 2           # cells this close to a building are not believed
 BARE_WITHIN = 0.5         # metres between the two models where nothing stood on the ground
@@ -261,10 +258,14 @@ TALL = 2.5                # metres above the terrain model: a building, wherever
 STEP = 0.2                # metres between neighbouring cells that ground can change by: a kerb, not a wall
 GROSS_ERROR = 1.0         # metres from the middle height of the 20 m round about
 FINE_ERROR = 0.4          # metres from the mean of the believed ground close by
+ISLAND_PULL = 1e-7        # how hard ground with nothing believed near it is held to the terrain model
 
 
-def believed_ground(lidar: Lidar, streets, building_polys):
+def believed_ground(lidar: Lidar, streets, building_polys, leave_out=None):
     """Which cells of the terrain model are ground the survey measured at street level.
+
+    leave_out: cells that are not to be believed whatever the survey says (a mask on the window's
+    grid), for ground that is carried by a structure and not by the earth.
 
     Returns (terrain model with its gaps filled, believed cells, carriageway cells, counts).
     street_ground() says what is believed and why.
@@ -280,9 +281,12 @@ def believed_ground(lidar: Lidar, streets, building_polys):
         above = lidar.dsm.astype(np.float64) - lidar.dtm
         bare = np.abs(above) < BARE_WITHIN
         tall = above > TALL
-    walls = (rasterize(building_polys) > 0) | tall
+    H, W = lidar.H, lidar.W
+    walls = (lidar.rasterize(building_polys) > 0) | tall
     opened = bare & ~ndimage.binary_dilation(walls, iterations=WALL_MARGIN)
-    road = (rasterize(list(streets)) > 0) & opened
+    if leave_out is not None:
+        opened &= ~leave_out
+    road = (lidar.rasterize(list(streets)) > 0) & opened
 
     # ground that joins a carriageway without a step
     index = np.full(opened.shape, -1, dtype=np.int64)
@@ -331,7 +335,7 @@ def believed_ground(lidar: Lidar, streets, building_polys):
     return raw, trust, road, stats
 
 
-def street_ground(lidar: Lidar, streets, building_polys) -> tuple[np.ndarray, dict]:
+def street_ground(lidar: Lidar, streets, building_polys, leave_out=None, far=None, pinned=None) -> tuple[np.ndarray, dict]:
     """The terrain model as the streets have it, carried smoothly under everything else.
 
     Between the buildings the terrain model is ground the survey measured. Inside a block
@@ -347,12 +351,24 @@ def street_ground(lidar: Lidar, streets, building_polys) -> tuple[np.ndarray, di
     the believed ground at its edges.
 
     streets: the carriageways and pedestrianised streets, as polygons in the plan frame.
-    Returns the ground on the 1 m LiDAR grid, and what was done, for the report.
+    leave_out: cells not to be believed whatever the survey says (see believed_ground).
+    far: cells whose height will never be asked for, such as the middle of a river. They are
+    left out of the sum, so a wide river costs nothing and each bank is decided by its own side.
+    pinned: heights the ground is held to whatever the survey says, NaN where there is none:
+    the end of a bridge, where the street has to come up to the deck.
+    Returns the ground on the window's 1 m grid, and what was done, for the report.
     """
     from scipy.sparse import coo_matrix
     from scipy.sparse.linalg import spsolve
 
-    raw, trust, road, stats = believed_ground(lidar, streets, building_polys)
+    H, W = lidar.H, lidar.W
+    raw, trust, road, stats = believed_ground(lidar, streets, building_polys, leave_out)
+    if pinned is not None:
+        pin = np.isfinite(pinned)
+        raw = np.where(pin, pinned, raw)
+        trust = trust | pin
+        road = road | pin
+        stats["cells_held_up_to_a_bridge"] = int(pin.sum())
     if trust.sum() < 100:
         stats["note"] = "too little open ground to go by: the terrain model is used as it comes"
         return raw, stats
@@ -372,33 +388,48 @@ def street_ground(lidar: Lidar, streets, building_polys) -> tuple[np.ndarray, di
 
     road_value, road_count = coarse_mean(trust & road)
     any_value, any_count = coarse_mean(trust)
+    raw_value, _n = coarse_mean(np.ones((H, W), dtype=bool))
     value = np.where(road_count > 0, road_value, any_value)
     known = (road_count > 0) | (any_count >= 2)
+    # cells whose height nobody will ask for (the middle of a river) are left out of the sum
+    void = np.zeros((gh, gw), dtype=bool)
+    if far is not None:
+        t = np.ones((gh * c, gw * c), dtype=bool)
+        t[:H, :W] = far
+        void = t.reshape(gh, c, gw, c).all(axis=(1, 3)) & ~known
     index = np.full((gh, gw), -1, dtype=np.int64)
-    n = int((~known).sum())
-    index[~known] = np.arange(n)
+    unknown = ~known & ~void
+    n = int(unknown.sum())
+    index[unknown] = np.arange(n)
+    index[void] = -2
     rows, cols, vals = [], [], []
-    diag = np.zeros(n)
-    rhs = np.zeros(n)
+    # A whisker of pull towards the terrain model as it comes: nothing where believed ground is
+    # in reach, and what decides the height of an island that has none round it.
+    diag = np.full(n, ISLAND_PULL)
+    rhs = ISLAND_PULL * raw_value[unknown]
     for dr, dc in ((0, 1), (1, 0)):
         a = (slice(0, gh - dr), slice(0, gw - dc))
         b = (slice(dr, gh), slice(dc, gw))
         for here, there in ((a, b), (b, a)):
             i, j = index[here].ravel(), index[there].ravel()
-            mine = i >= 0
+            mine = (i >= 0) & (j != -2)
             np.add.at(diag, i[mine], 1.0)
             both = mine & (j >= 0)
             rows.append(i[both])
             cols.append(j[both])
             vals.append(np.full(int(both.sum()), -1.0))
-            edge = mine & (j < 0)
+            edge = mine & (j == -1)
             np.add.at(rhs, i[edge], value[there].ravel()[edge])
     rows.append(np.arange(n))
     cols.append(np.arange(n))
     vals.append(diag)
     system = coo_matrix((np.concatenate(vals), (np.concatenate(rows), np.concatenate(cols))), shape=(n, n)).tocsc()
     filled = value.copy()
-    filled[~known] = spsolve(system, rhs, permc_spec="MMD_AT_PLUS_A")
+    if n:
+        filled[unknown] = spsolve(system, rhs, permc_spec="MMD_AT_PLUS_A")
+    if void.any():
+        filled[void] = np.nan
+        filled = fill_nan_nearest(filled)
     ground = np.repeat(np.repeat(filled, c, axis=0), c, axis=1)[:H, :W]
     off = raw - ground
     stats.update({
@@ -416,9 +447,10 @@ def alignment_shift(lidar: Lidar, building_polys, window: int = 8):
     Returns (dx, dn, score_at_best, score_at_zero): the shift in metres that
     should be ADDED to OSM plan coordinates to sit best on the LiDAR.
     """
-    tall = (lidar.dsm - lidar.dtm) > 3.0
+    with np.errstate(invalid="ignore"):
+        tall = (lidar.dsm - lidar.dtm) > 3.0
     tall = np.where(np.isnan(lidar.dsm) | np.isnan(lidar.dtm), False, tall).astype(np.float32)
-    foot = (rasterize(building_polys) > 0).astype(np.float32)
+    foot = (lidar.rasterize(building_polys) > 0).astype(np.float32)
     a = tall - tall.mean()
     b = foot - foot.mean()
     m = window

@@ -57,9 +57,14 @@ class OsmData:
     buildings: list = field(default_factory=list)    # Building
     greens: list = field(default_factory=list)       # Polygon (parks, gardens, grass)
     waters: list = field(default_factory=list)       # Polygon
+    water_kinds: list = field(default_factory=list)  # one for each of waters: "river", "canal", "lake", ...
+    bridges: list = field(default_factory=list)      # Polygon: the mapped outline of a bridge's deck
+    rail_land: list = field(default_factory=list)    # Polygon: land a railway runs over
+    rails: list = field(default_factory=list)        # (LineString, "bridge" | "tunnel" | ""): one track
     ped_areas: list = field(default_factory=list)    # Polygon (highway=pedestrian area=yes)
     poi_points: list = field(default_factory=list)   # (x, n) of shops/food/venues, no names
     counts: dict = field(default_factory=dict)
+    converted_by: str = ""                           # how latitude and longitude were turned into the grid
 
 
 def _num(text):
@@ -132,28 +137,83 @@ SHOP_AMENITIES = {"restaurant", "cafe", "pub", "bar", "fast_food", "bank", "phar
                   "theatre", "cinema", "bureau_de_change", "ice_cream", "casino", "biergarten"}
 
 
-def load(path: Path) -> OsmData:
-    d = OsmData()
+GREEN_LEISURE = ("park", "garden", "common", "recreation_ground")
+GREEN_LANDUSE = ("grass", "village_green", "flowerbed", "meadow", "recreation_ground", "cemetery", "forest")
+GREEN_NATURAL = ("shrubbery", "scrub", "wood", "grassland", "heath")
+
+
+def _area_kind(t: dict) -> str:
+    """What an outline is to the map: "green", "water", "plaza", "bridge" or ""."""
+    if t.get("natural") == "water" or t.get("waterway") in ("riverbank", "dock", "canal") \
+            or t.get("landuse") in ("basin", "reservoir") or t.get("amenity") == "fountain":
+        return "water"
+    if t.get("leisure") in GREEN_LEISURE or t.get("landuse") in GREEN_LANDUSE or t.get("natural") in GREEN_NATURAL:
+        return "green"
+    if t.get("highway") == "pedestrian" and (t.get("area") == "yes" or t.get("type") == "multipolygon"):
+        return "plaza"
+    if t.get("man_made") == "bridge":
+        return "bridge"
+    if t.get("landuse") == "railway":
+        return "rail"
+    return ""
+
+
+def _water_kind(t: dict) -> str:
+    if t.get("amenity") == "fountain":
+        return "fountain"
+    kind = t.get("water") or t.get("waterway") or t.get("landuse") or "water"
+    if kind in ("riverbank", "river") or t.get("tidal") == "yes":
+        return "river"
+    if kind in ("canal", "dock", "basin", "lock"):
+        return "canal"
+    return "lake"
+
+
+def _add_area(d: OsmData, kind: str, poly, t: dict) -> None:
+    if kind == "green":
+        d.greens.append(poly)
+    elif kind == "water":
+        d.waters.append(poly)
+        d.water_kinds.append(_water_kind(t))
+    elif kind == "plaza":
+        d.ped_areas.append(poly)
+    elif kind == "bridge":
+        d.bridges.append(poly)
+    elif kind == "rail":
+        d.rail_land.append(poly)
+
+
+NODE_KEYS = ("highway", "crossing", "crossing:markings", "traffic_signals:direction", "direction",
+             "barrier", "entrance")
+# Ways are kept if they carry one of these keys, or a multipolygon relation needs them.
+WAY_KEYS = ("highway", "building", "building:part", "leisure", "landuse", "natural", "amenity",
+            "waterway", "man_made", "water", "railway")
+RAILWAYS = ("rail", "light_rail", "subway", "narrow_gauge", "tram")
+
+
+def _note_node(d: OsmData, nid: int, tags: dict, counts: dict) -> None:
+    """Keep what the map needs of a node's tags; names of shops and venues stop here."""
+    is_poi = ("shop" in tags) or tags.get("amenity") in SHOP_AMENITIES
+    if "name" in tags and any(k in tags for k in POI_KEYS + ("office",)):
+        counts["named_poi"] += 1
+    keep = {k: v for k, v in tags.items() if k in NODE_KEYS}
+    if keep:
+        d.node_tags[nid] = keep
+    if is_poi:
+        d.poi_points.append(nid)
+
+
+def _read_xml(path: Path, d: OsmData, counts: dict) -> dict:
+    """An OSM XML file, as the editing API returns it. Returns {node id: (lat, lon)}."""
     root = ET.parse(path).getroot()
     raw_nodes = {}
-    n_named_poi = 0
     for el in root:
         if el.tag == "node":
             nid = int(el.get("id"))
             raw_nodes[nid] = (float(el.get("lat")), float(el.get("lon")))
             tags = {t.get("k"): t.get("v") for t in el.findall("tag")}
             if tags:
-                is_poi = ("shop" in tags) or tags.get("amenity") in SHOP_AMENITIES
-                if "name" in tags and any(k in tags for k in POI_KEYS + ("office",)):
-                    n_named_poi += 1
-                # keep only the tags the map needs; names of shops and venues stop here
-                keep = {k: v for k, v in tags.items()
-                        if k in ("highway", "crossing", "crossing:markings", "traffic_signals:direction",
-                                 "direction", "barrier", "entrance")}
-                if keep:
-                    d.node_tags[nid] = keep
-                if is_poi:
-                    d.poi_points.append(nid)
+                _note_node(d, nid, tags, counts)
         elif el.tag == "way":
             wid = int(el.get("id"))
             d.ways[wid] = Way(wid, [int(nd.get("ref")) for nd in el.findall("nd")],
@@ -162,10 +222,121 @@ def load(path: Path) -> OsmData:
             d.relations.append((int(el.get("id")),
                                 [(m.get("type"), int(m.get("ref")), m.get("role")) for m in el.findall("member")],
                                 {t.get("k"): t.get("v") for t in el.findall("tag")}))
+    return raw_nodes
 
-    for nid, (lat, lon) in raw_nodes.items():
-        d.nodes[nid] = ll_to_plan(lat, lon)
-    d.poi_points = [d.nodes[n] for n in d.poi_points]
+
+def _wanted_relation(tags: dict) -> bool:
+    kind = tags.get("type", "")
+    if kind.startswith("restriction"):
+        return True
+    if kind != "multipolygon":
+        return False
+    return any(k in tags for k in ("building", "building:part", "natural", "leisure", "landuse", "highway",
+                                   "waterway", "man_made", "water"))
+
+
+def _read_pbf(path: Path, ll_box: tuple, d: OsmData, counts: dict) -> dict:
+    """A regional extract in PBF. Only what touches ll_box (west, south, east, north) is kept,
+    and of that only the kinds of thing the map is made from. Returns {node id: (lat, lon)}."""
+    import osmium
+
+    west, south, east, north = ll_box
+    member_types = {"n": "node", "w": "way", "r": "relation"}
+    relations = []
+    member_ways = set()
+    for o in osmium.FileProcessor(str(path), osmium.osm.RELATION):
+        tags = {t.k: t.v for t in o.tags}
+        if not _wanted_relation(tags):
+            continue
+        members = [(member_types.get(m.type, m.type), m.ref, m.role) for m in o.members]
+        relations.append((o.id, members, tags))
+        member_ways.update(ref for typ, ref, _role in members if typ == "way")
+
+    noted = {}
+    for o in osmium.FileProcessor(str(path), osmium.osm.NODE).with_filter(osmium.filter.EmptyTagFilter()):
+        loc = o.location
+        if west <= loc.lon <= east and south <= loc.lat <= north:
+            before = (len(d.node_tags), len(d.poi_points))
+            _note_node(d, o.id, {t.k: t.v for t in o.tags}, counts)
+            if (len(d.node_tags), len(d.poi_points)) != before:
+                noted[o.id] = (loc.lat, loc.lon)
+
+    raw_nodes = {}
+    inside_ways = set()
+    ways_with_places = osmium.FileProcessor(str(path), osmium.osm.NODE | osmium.osm.WAY).with_locations() \
+        .with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
+    for o in ways_with_places:
+        member = o.id in member_ways
+        if not member and not any(k in o.tags for k in WAY_KEYS):
+            continue
+        refs, pts, inside = [], [], False
+        for nd in o.nodes:
+            loc = nd.location
+            if not loc.valid():
+                continue
+            lat, lon = loc.lat, loc.lon
+            refs.append(nd.ref)
+            pts.append((lat, lon))
+            if west <= lon <= east and south <= lat <= north:
+                inside = True
+        if not inside and not member:
+            continue
+        if inside:
+            inside_ways.add(o.id)
+        d.ways[o.id] = Way(o.id, refs, {t.k: t.v for t in o.tags})
+        for ref, pt in zip(refs, pts):
+            raw_nodes[ref] = pt
+
+    # a relation is kept when one of its ways reaches the box; the ways only it needed go again
+    for rid, members, tags in relations:
+        ways = [ref for typ, ref, _role in members if typ == "way"]
+        if tags.get("type", "").startswith("restriction"):
+            if all(ref in inside_ways for ref in ways) and ways:
+                d.relations.append((rid, members, tags))
+        elif any(ref in inside_ways for ref in ways):
+            d.relations.append((rid, members, tags))
+    needed = {ref for _rid, members, _tags in d.relations for typ, ref, _role in members if typ == "way"}
+    for wid in [w for w in d.ways if w not in inside_ways and w not in needed]:
+        del d.ways[wid]
+    used = {r for w in d.ways.values() for r in w.refs}
+    out = {nid: pt for nid, pt in raw_nodes.items() if nid in used}
+    out.update(noted)
+    return out
+
+
+def load(path: Path, plan_box: tuple | None = None) -> OsmData:
+    """path: an OSM XML file, or a .pbf extract, of which only what touches plan_box
+    (x0, n0, x1, n1 in the plan frame) is read."""
+    import numpy as np
+
+    import common
+
+    d = OsmData()
+    counts = {"named_poi": 0}
+    if str(path).endswith(".pbf"):
+        x0, n0, x1, n1 = plan_box
+        corners = [common.plan_to_ll(x, n) for x in (x0, x1) for n in (n0, n1)]
+        ll_box = (min(c[1] for c in corners), min(c[0] for c in corners),
+                  max(c[1] for c in corners), max(c[0] for c in corners))
+        raw_nodes = _read_pbf(path, ll_box, d, counts)
+    else:
+        raw_nodes = _read_xml(path, d, counts)
+    n_named_poi = counts["named_poi"]
+
+    if raw_nodes:
+        ids = np.fromiter(raw_nodes.keys(), dtype=np.int64, count=len(raw_nodes))
+        ll = np.array(list(raw_nodes.values()), dtype=np.float64)
+        if len(ids) > 20000:
+            proj = common.Projection(ll[:, 1].min(), ll[:, 0].min(), ll[:, 1].max(), ll[:, 0].max())
+            xs, ns = proj.plan(ll[:, 0], ll[:, 1])
+            common.CONVERTER_NAME += " read off a 0.001 degree lattice"
+        else:
+            both = [ll_to_plan(lat, lon) for lat, lon in ll]
+            xs, ns = [b[0] for b in both], [b[1] for b in both]
+        d.nodes = {int(i): (float(x), float(n)) for i, x, n in zip(ids, xs, ns)}
+        d.converted_by = common.CONVERTER_NAME
+    d.poi_points = [d.nodes[n] for n in d.poi_points if n in d.nodes]
+    d.node_tags = {nid: t for nid, t in d.node_tags.items() if nid in d.nodes}
 
     def make_building(bid, poly, tags, is_part):
         levels = _num(tags.get("building:levels"))
@@ -194,6 +365,13 @@ def load(path: Path) -> OsmData:
         closed = len(w.refs) >= 4 and w.refs[0] == w.refs[-1]
         if "name" in t and any(k in t for k in POI_KEYS + ("office",)):
             n_named_poi_w += 1
+        if t.get("railway") in RAILWAYS:
+            pts = [d.nodes[r] for r in w.refs if r in d.nodes]
+            if len(pts) >= 2:
+                under = t.get("tunnel", "no") != "no" or t.get("covered", "no") != "no" \
+                    or (_num(t.get("layer")) or 0.0) < 0
+                over = t.get("bridge", "no") != "no"
+                d.rails.append((LineString(pts), "tunnel" if under else ("bridge" if over else "")))
         if not closed:
             continue
         is_b = "building" in t and t["building"] != "no"
@@ -209,20 +387,12 @@ def load(path: Path) -> OsmData:
             if poly is not None:
                 d.buildings.append(make_building("w%d" % w.id, poly, t, is_part=not is_b))
             continue
-        poly = None
-        if t.get("leisure") in ("park", "garden") or t.get("landuse") in ("grass", "village_green", "flowerbed") \
-                or t.get("natural") in ("shrubbery", "scrub", "wood"):
-            poly = _ring_poly([d.nodes[r] for r in w.refs if r in d.nodes])
-            if poly is not None:
-                d.greens.append(poly)
-        elif t.get("natural") == "water" or t.get("amenity") == "fountain":
-            poly = _ring_poly([d.nodes[r] for r in w.refs if r in d.nodes])
-            if poly is not None:
-                d.waters.append(poly)
-        elif t.get("highway") == "pedestrian" and t.get("area") == "yes":
-            poly = _ring_poly([d.nodes[r] for r in w.refs if r in d.nodes])
-            if poly is not None:
-                d.ped_areas.append(poly)
+        kind = _area_kind(t)
+        if not kind:
+            continue
+        poly = _ring_poly([d.nodes[r] for r in w.refs if r in d.nodes])
+        if poly is not None:
+            _add_area(d, kind, poly, t)
 
     for rid, members, t in d.relations:
         if t.get("type") != "multipolygon":
@@ -238,12 +408,11 @@ def load(path: Path) -> OsmData:
                 n_pr += 1
             for i, poly in enumerate(_relation_polys(members, d.ways, d.nodes)):
                 d.buildings.append(make_building("r%d_%d" % (rid, i), poly, t, is_part=not is_b))
-        elif t.get("leisure") in ("park", "garden") or t.get("landuse") == "grass":
-            d.greens.extend(_relation_polys(members, d.ways, d.nodes))
-        elif t.get("natural") == "water":
-            d.waters.extend(_relation_polys(members, d.ways, d.nodes))
-        elif t.get("highway") == "pedestrian":
-            d.ped_areas.extend(_relation_polys(members, d.ways, d.nodes))
+            continue
+        kind = _area_kind(t)
+        if kind:
+            for poly in _relation_polys(members, d.ways, d.nodes):
+                _add_area(d, kind, poly, t)
 
     drv = [w for w in d.highways if w.tags.get("highway") in DRIVABLE]
     d.counts = {
@@ -272,14 +441,40 @@ def load(path: Path) -> OsmData:
     return d
 
 
-def shift(d: OsmData, dx: float, dn: float) -> None:
-    """Move every OSM coordinate (used when the LiDAR alignment check finds an offset)."""
-    from shapely.affinity import translate
+def warp(d: OsmData, move) -> None:
+    """Move every coordinate of the map. move: a function from arrays (x, n) to arrays (dx, dn),
+    which is how far the street data has to go to lie on the survey at each place."""
+    import numpy as np
+    import shapely
 
-    d.nodes = {k: (x + dx, n + dn) for k, (x, n) in d.nodes.items()}
-    for b in d.buildings:
-        b.poly = translate(b.poly, dx, dn)
-    d.greens = [translate(g, dx, dn) for g in d.greens]
-    d.waters = [translate(g, dx, dn) for g in d.waters]
-    d.ped_areas = [translate(g, dx, dn) for g in d.ped_areas]
-    d.poi_points = [(x + dx, n + dn) for x, n in d.poi_points]
+    def go(coords):
+        c = np.asarray(coords, dtype=np.float64)
+        if not len(c):
+            return c
+        dx, dn = move(c[:, 0], c[:, 1])
+        return np.stack([c[:, 0] + dx, c[:, 1] + dn], axis=1)
+
+    if d.nodes:
+        ids = list(d.nodes.keys())
+        moved = go(np.array([d.nodes[i] for i in ids]))
+        d.nodes = {i: (float(x), float(n)) for i, (x, n) in zip(ids, moved)}
+    if d.buildings:
+        polys = shapely.transform(np.array([b.poly for b in d.buildings], dtype=object), go)
+        for b, poly in zip(d.buildings, polys):
+            b.poly = poly
+    for name in ("greens", "waters", "bridges", "rail_land", "ped_areas"):
+        shapes = getattr(d, name)
+        if shapes:
+            setattr(d, name, list(shapely.transform(np.array(shapes, dtype=object), go)))
+    if d.rails:
+        lines = shapely.transform(np.array([r[0] for r in d.rails], dtype=object), go)
+        d.rails = [(line, r[1]) for line, r in zip(lines, d.rails)]
+    if d.poi_points:
+        d.poi_points = [(float(x), float(n)) for x, n in go(np.array(d.poi_points))]
+
+
+def shift(d: OsmData, dx: float, dn: float) -> None:
+    """Move every coordinate by the same amount."""
+    import numpy as np
+
+    warp(d, lambda x, n: (np.full(len(x), dx), np.full(len(x), dn)))
